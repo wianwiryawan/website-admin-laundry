@@ -19,3 +19,8 @@ export const add = async (req: Request, res: Response) => {
     try { res.status(201).json(await service.addTransaction(req.body, res.locals.userId)); }
     catch (error) { handleError(res, error); }
 };
+
+export const status = async (req: Request, res: Response) => {
+    try { res.json(await service.updateStatus(Number(req.params.id), req.body, res.locals.userId)); }
+    catch (error) { handleError(res, error); }
+};

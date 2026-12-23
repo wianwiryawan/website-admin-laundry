@@ -2,7 +2,7 @@ import { eq, inArray, desc } from "drizzle-orm";
 import { db } from "@/database/drizzle/db";
 import { service, transactions, transactionsItem } from "@/database/drizzle/schema";
 import { AppError } from "@/api/api.global";
-import { addTransactionSchema } from "./validation";
+import { addTransactionSchema, updateStatusSchema } from "./validation";
 
 const details = { customer: true, transactionsItem: { with: { service: true } } } as const;
 
@@ -48,4 +48,14 @@ export const addTransaction = async (body: unknown, adminId: number) => {
             .values(items.map((i) => ({ ...i, transactionsId: created.transactionsId })));
         return created;
     });
+};
+
+export const updateStatus = async (id: number, body: unknown, adminId: number) => {
+    const data = updateStatusSchema.parse(body);
+    const [updated] = await db.update(transactions)
+        .set({ ...data, updatedBy: adminId, updatedDate: new Date() })
+        .where(eq(transactions.transactionsId, id))
+        .returning();
+    if (!updated) throw new AppError(404, "Data not found");
+    return updated;
 };

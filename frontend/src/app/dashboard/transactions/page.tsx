@@ -6,10 +6,11 @@ import { api } from "@/lib/api";
 
 type Customer = { customerId: number; name: string; phoneNumber: string };
 type Service = { serviceId: number; serviceName: string; price: string; unit: string };
-type Transaction = { transactionsId: number; totalPrice: string; dueDate: string; isPaid: boolean; customer: Customer };
+type Transaction = { transactionsId: number; totalPrice: string; dueDate: string; isPaid: boolean; customer: Customer, progress: number; };
 
 const box = "border rounded-lg p-2";
 const button = "rounded-lg bg-neutral-900 text-white p-2";
+const steps = ["Received", "Washing", "Ready", "Picked up"];
 
 export default function TransactionsPage() {
   const [customers, setCustomers] = useState<Customer[]>([]);
@@ -44,6 +45,16 @@ export default function TransactionsPage() {
       setMessage((err as Error).message);
     }
   }
+
+  async function update(id: number, body: object) {
+  try {
+    await api(`/api/transactions/${id}/status`, body);
+    setMessage("Saved");
+    load();
+  } catch (err) {
+    setMessage((err as Error).message);
+  }
+}
 
   return (
     <main className="mx-auto max-w-xl p-4 flex flex-col gap-6">
@@ -82,6 +93,19 @@ export default function TransactionsPage() {
           <li key={t.transactionsId} className={box}>
             #{t.transactionsId} {t.customer.name}, Rp{Number(t.totalPrice).toLocaleString("id-ID")},
             ready {new Date(t.dueDate).toLocaleDateString("id-ID")}, {t.isPaid ? "paid" : "unpaid"}{" "}
+            <div className="mt-2 flex gap-2">
+                <select value={t.progress} className={box}
+                    onChange={(e) => update(t.transactionsId, { progress: Number(e.target.value) })}>
+                    {steps.map((label, i) => <option key={label} value={i}>{label}</option>)}
+                </select>
+                {!t.isPaid && (
+                    <button className={button} onClick={() => update(t.transactionsId, { isPaid: true })}>Mark as paid</button>
+                )}
+
+                {t.isPaid && (
+                    <button className={button} onClick={() => update(t.transactionsId, { isPaid: false })}>Mark as unpaid</button>
+                )}
+            </div>
             <Link className="underline" href={`/dashboard/transactions/${t.transactionsId}/receipt`}>Receipt</Link>
           </li>
         ))}

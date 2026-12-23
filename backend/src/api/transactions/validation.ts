@@ -8,3 +8,8 @@ export const addTransactionSchema = z.object({
         quantity: z.number().positive().max(9999).multipleOf(0.01),
     })).min(1),
 });
+
+export const updateStatusSchema = z.object({
+    progress: z.number().int().min(0).max(3).optional(),
+    isPaid: z.boolean().optional(),
+});
