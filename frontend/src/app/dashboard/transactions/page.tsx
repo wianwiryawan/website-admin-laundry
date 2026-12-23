@@ -17,6 +17,8 @@ export default function TransactionsPage() {
   const [services, setServices] = useState<Service[]>([]);
   const [list, setList] = useState<Transaction[]>([]);
   const [message, setMessage] = useState("");
+  const [search, setSearch] = useState("");
+  const [filter, setFilter] = useState("all");
 
   async function load() {
     try {
@@ -47,14 +49,22 @@ export default function TransactionsPage() {
   }
 
   async function update(id: number, body: object) {
-  try {
-    await api(`/api/transactions/${id}/status`, body);
-    setMessage("Saved");
-    load();
-  } catch (err) {
-    setMessage((err as Error).message);
+    try {
+      await api(`/api/transactions/${id}/status`, body);
+      setMessage("Saved");
+      load();
+    } catch (err) {
+      setMessage((err as Error).message);
+    }
   }
-}
+
+  const shown = list.filter((t) => {
+    const text = `${t.customer.name} ${t.customer.phoneNumber}`.toLowerCase();
+    const matches = text.includes(search.toLowerCase());
+    if (filter === "unpaid") return matches && !t.isPaid;
+    if (filter === "active") return matches && t.progress < 3;
+    return matches;
+  });
 
   return (
     <main className="mx-auto max-w-xl p-4 flex flex-col gap-6">
@@ -88,8 +98,18 @@ export default function TransactionsPage() {
         <button className={button}>Save transaction</button>
       </form>
 
+      <div className="flex gap-2">
+        <input value={search} onChange={(e) => setSearch(e.target.value)}
+          placeholder="Search name or number" className={`${box} flex-1`} />
+        <select value={filter} onChange={(e) => setFilter(e.target.value)} className={box}>
+          <option value="all">All</option>
+          <option value="active">Not picked up</option>
+          <option value="unpaid">Unpaid</option>
+        </select>
+      </div>
+
       <ul className="flex flex-col gap-2">
-        {list.map((t) => (
+        {shown.map((t) => (
           <li key={t.transactionsId} className={box}>
             #{t.transactionsId} {t.customer.name}, Rp{Number(t.totalPrice).toLocaleString("id-ID")},
             ready {new Date(t.dueDate).toLocaleDateString("id-ID")}, {t.isPaid ? "paid" : "unpaid"}{" "}
