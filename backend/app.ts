@@ -35,7 +35,7 @@ app.use('/api/users', requireStaff, userRoutes);
 app.use('/api/laundry-services', requireStaff, laundryRoutes);
 
 // Mount the perfume routes
-app.use('/api/perfumes', perfumesRoutes);
+app.use('/api/perfumes', requireStaff, perfumesRoutes);
 
 // Mount the transaction routes
 app.use('/api/transactions', requireStaff, transactionRoutes);
