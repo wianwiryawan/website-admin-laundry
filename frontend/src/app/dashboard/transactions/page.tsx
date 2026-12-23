@@ -1,0 +1,91 @@
+"use client";
+
+import Link from "next/link";
+import { useEffect, useState } from "react";
+import { api } from "@/lib/api";
+
+type Customer = { customerId: number; name: string; phoneNumber: string };
+type Service = { serviceId: number; serviceName: string; price: string; unit: string };
+type Transaction = { transactionsId: number; totalPrice: string; dueDate: string; isPaid: boolean; customer: Customer };
+
+const box = "border rounded-lg p-2";
+const button = "rounded-lg bg-neutral-900 text-white p-2";
+
+export default function TransactionsPage() {
+  const [customers, setCustomers] = useState<Customer[]>([]);
+  const [services, setServices] = useState<Service[]>([]);
+  const [list, setList] = useState<Transaction[]>([]);
+  const [message, setMessage] = useState("");
+
+  async function load() {
+    try {
+      setCustomers(await api("/api/customers"));
+      setList(await api("/api/transactions"));
+      setServices(await api("/api/laundry-services"));
+    } catch (err) {
+      setMessage((err as Error).message);
+    }
+  }
+
+  useEffect(() => {
+    if (!localStorage.getItem("token")) window.location.href = "/auth";
+    else load();
+  }, []);
+
+  async function save(e: React.FormEvent<HTMLFormElement>, path: string, toBody: (f: FormData) => object) {
+    e.preventDefault();
+    const form = e.currentTarget;
+    try {
+      await api(path, toBody(new FormData(form)));
+      form.reset();
+      setMessage("Saved");
+      load();
+    } catch (err) {
+      setMessage((err as Error).message);
+    }
+  }
+
+  return (
+    <main className="mx-auto max-w-xl p-4 flex flex-col gap-6">
+      {message && <p>{message}</p>}
+
+      <form className="flex flex-col gap-2" onSubmit={(e) => save(e, "/api/customers/add", (f) => ({
+        name: f.get("name"),
+        phoneNumber: f.get("phone"),
+      }))}>
+        <h2 className="font-bold">New customer</h2>
+        <input name="name" placeholder="Name" required className={box} />
+        <input name="phone" placeholder="WhatsApp number" required className={box} />
+        <button className={button}>Add customer</button>
+      </form>
+
+      <form className="flex flex-col gap-2" onSubmit={(e) => save(e, "/api/transactions/add", (f) => ({
+        customerId: Number(f.get("customerId")),
+        isPaid: f.get("isPaid") === "on",
+        items: [{ serviceId: Number(f.get("serviceId")), quantity: Number(f.get("quantity")) }],
+      }))}>
+        <h2 className="font-bold">New transaction</h2>
+        <select name="customerId" required className={box}>
+          <option value="">Choose customer</option>
+          {customers.map((c) => <option key={c.customerId} value={c.customerId}>{c.name} ({c.phoneNumber})</option>)}
+        </select>
+        <select name="serviceId" required className={box}>
+          {services.map((s) => <option key={s.serviceId} value={s.serviceId}>{s.serviceName}: Rp{Number(s.price).toLocaleString("id-ID")}/{s.unit}</option>)}
+        </select>
+        <input name="quantity" type="number" step="0.01" min="0.01" placeholder="Quantity (kg)" required className={box} />
+        <label><input name="isPaid" type="checkbox" /> Paid</label>
+        <button className={button}>Save transaction</button>
+      </form>
+
+      <ul className="flex flex-col gap-2">
+        {list.map((t) => (
+          <li key={t.transactionsId} className={box}>
+            #{t.transactionsId} {t.customer.name}, Rp{Number(t.totalPrice).toLocaleString("id-ID")},
+            ready {new Date(t.dueDate).toLocaleDateString("id-ID")}, {t.isPaid ? "paid" : "unpaid"}{" "}
+            <Link className="underline" href={`/dashboard/transactions/${t.transactionsId}/receipt`}>Receipt</Link>
+          </li>
+        ))}
+      </ul>
+    </main>
+  );
+}

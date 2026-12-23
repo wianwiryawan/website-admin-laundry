@@ -1,150 +1,51 @@
+import { eq, inArray, desc } from "drizzle-orm";
 import { db } from "@/database/drizzle/db";
-import { transactions, transactionsItem } from "@/database/drizzle/schema";
-import { addTransactionSchema, updateTransactionSchema } from "./validation";
-import { eq, and } from "drizzle-orm";
-import { now } from '@/api/api.global';
+import { service, transactions, transactionsItem } from "@/database/drizzle/schema";
 import { AppError } from "@/api/api.global";
+import { addTransactionSchema } from "./validation";
 
-// Services: Handle business logic and talk to the database.
+const details = { customer: true, transactionsItem: { with: { service: true } } } as const;
 
-export const getAllTransaction = async () => {
-    return db.select().from(transactions);
-};
+export const getTransactions = () =>
+    db.query.transactions.findMany({ with: details, orderBy: desc(transactions.transactionsId) });
 
-export const getTransactionById = async (transactionId: number) => {
-    return db.select().from(transactions).where(
-        eq(transactions.transactionsId, transactionId)
-    );
-};
+export const getTransaction = (id: number) =>
+    db.query.transactions.findFirst({ with: details, where: eq(transactions.transactionsId, id) });
 
-export const addTransaction = async (requestBody: unknown, adminId: number) => {
-    const parsed = addTransactionSchema.safeParse(requestBody);
+export const addTransaction = async (body: unknown, adminId: number) => {
+    const data = addTransactionSchema.parse(body);
+    const services = await db.select().from(service)
+        .where(inArray(service.serviceId, data.items.map((i) => i.serviceId)));
 
-    if (!parsed.success) {
-        console.log(parsed.error.message);
-        throw new AppError(400, "Invalid request param");
-    };
-
-    const validatedData = parsed.data;
-
-    const data = {
-        userId: validatedData.userId,
-        totalPrice: validatedData.totalPrice,
-        status: validatedData.status as 0 | 1 | 2,
-        createdBy: adminId,
-    };
-    
-    // Use validated data
-    return await db.transaction(async (handler) => {
-        const [transaction] = await handler
-            .insert(transactions)
-            .values(data)
-            .returning();
-        
-        const transactionId = transaction.transactionsId;
-
-        const dataItem = validatedData.items.map((item) => ({
-            transactionsId: transactionId,
+    let total = 0;
+    let hours = 0;
+    const items = data.items.map((item) => {
+        const found = services.find((s) => s.serviceId === item.serviceId && s.status === 1);
+        if (!found?.price) throw new AppError(400, "Unknown service");
+        const subtotal = Math.round(Number(found.price) * item.quantity);
+        total += subtotal;
+        hours = Math.max(hours, found.duration);
+        return {
             serviceId: item.serviceId,
-            quantity: item.quantity,
-            perfumeId: item.perfumeId ?? null,
-            status: 1 as 0 | 1 | 2,
+            quantity: String(item.quantity),
+            unitPrice: found.price,
+            subtotal: String(subtotal),
             createdBy: adminId,
-        }));
-
-        const transactionitem = await handler
-            .insert(transactionsItem)
-            .values(dataItem);
-        
-        return {
-            transaction,
-            transactionitem,
-            message: "Transaction updated successfully"
         };
+    });
+
+    const now = new Date();
+    return db.transaction(async (tx) => {
+        const [created] = await tx.insert(transactions).values({
+            customerId: data.customerId,
+            isPaid: data.isPaid,
+            totalPrice: String(total),
+            transactionDate: now,
+            dueDate: new Date(now.getTime() + hours * 3_600_000),
+            createdBy: adminId,
+        }).returning();
+        await tx.insert(transactionsItem)
+            .values(items.map((i) => ({ ...i, transactionsId: created.transactionsId })));
+        return created;
     });
 };
-
-
-export const updateTransaction = async (requestBody: unknown, adminId: number) => {
-    const parsed = updateTransactionSchema.safeParse(requestBody);
-    if (!parsed.success) {
-        console.log(parsed.error.message);
-        throw new AppError(400, "Invalid request param");
-    };
-
-    const validatedData = parsed.data;
-
-    const data = {
-        transactionDate: validatedData.transactionDate,
-        userId: validatedData.userId,
-        totalPrice: validatedData.totalPrice,
-        status: validatedData.status as 0 | 1 | 2,
-        updatedDate: now(),
-        updatedBy: adminId,
-    }
-
-    return await db.transaction(async (handler) => {
-        const transaction = await handler
-            .update(transactions)
-            .set(data)
-            .where(
-                eq(transactions.transactionsId, validatedData.transactionsId)
-            )
-            .returning();
-
-        const transactionItem = await Promise.all(
-            validatedData.items.map((item) => handler
-                .update(transactionsItem)
-                .set({
-                    serviceId: item.serviceId,
-                    quantity: item.quantity,
-                    perfumeId: item.perfumeId ?? null,
-                    updatedDate: now(),
-                    updatedBy: adminId,
-                })
-                .where(
-                    and(
-                        eq(transactionsItem.transactionsItemId, item.transactionsItemId),
-                        eq(transactionsItem.transactionsId, validatedData.transactionsId)
-                    )
-                )
-            )
-        );
-
-        return {
-            transaction,
-            transactionItem,
-            message: "Transaction updated successfully"
-        };
-    });
-}
-
-export const deleteTransaction = async (transactionData: unknown, adminId: number) => {
-    const parsed = updateTransactionSchema.safeParse(transactionData);
-    if (!parsed.success) {
-        console.log(parsed.error.message);
-        throw new AppError(400, "Invalid request param");
-    };
-
-    const validatedData = parsed.data;
-
-    const data = {
-        status: 2 as 0 | 1 | 2,
-        deletedDate: now(),
-        deletedBy: adminId,
-    };
-
-    return await db.transaction(async (handler) => {
-        const deleted = handler.update(transactions)
-            .set(data)
-            .where(
-                eq(transactions.transactionsId, validatedData.transactionsId)
-            )
-            .returning(); 
-        
-        return {
-            data: deleted,
-            message: "Transaction deleted successfully"
-        }
-    });
-}

@@ -2,6 +2,7 @@ import { drizzle } from "drizzle-orm/node-postgres";
 import { config } from "./db.keys";
 import { Pool } from "pg";
 import * as schema from "./schema";
+import * as relations from "./relations";
 
 const pool = new Pool({
     host: config.DB_HOST,
@@ -19,4 +20,4 @@ pool.on('release', () => {
   console.log('✅ PostgreSQL released');
 })
 
-export const db = drizzle(pool, { schema });
+export const db = drizzle(pool, { schema: { ...schema, ...relations } });

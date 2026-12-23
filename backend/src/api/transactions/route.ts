@@ -1,42 +1,9 @@
 import { Router } from "express";
-import * as transactionController from './controller';
+import * as controller from "./controller";
 
 const router = Router();
-
-// List all transaction
-router.get('/', transactionController.getAllTransactionsHandler);
-
-// Add new transaction record
-router.post('/add', async (req, res, next) => {
-    try {
-        await transactionController.addTransactionHandler(req, res);
-    } catch (error) {
-        next(error);
-    }
-});
-
-router.get('/:id', async (req, res, next) => {
-    try {
-        await transactionController.getTransactionById(req, res);
-    } catch (error) {
-        next(error);
-    }
-});
-
-router.put('/edit', async (req, res, next) => {
-    try {
-        await transactionController.updateTransactionHandler(req, res);
-    } catch (error) {
-        next(error);
-    }
-});
-
-router.put('/delete', async (req, res, next) => {
-    try {
-        await transactionController.softDeleteTransactionHandler(req, res);
-    } catch (error) {
-        next(error);
-    }
-});
+router.get("/", controller.list);
+router.get("/:id", controller.getOne);
+router.post("/add", controller.add);
 
 export default router;

@@ -1,58 +1,21 @@
 import { Request, Response } from "express";
-import * as transactionsService from './service';
-import { handleError } from '@/api/api.global';
+import * as service from "./service";
+import { handleError } from "@/api/api.global";
 
-// Controllers: Handle HTTP request/response only.
-
-export const getAllTransactionsHandler = async (req: Request, res: Response) => {
-    const result = await transactionsService.getAllTransaction();
-    res.json(result);
+export const list = async (req: Request, res: Response) => {
+    try { res.json(await service.getTransactions()); }
+    catch (error) { handleError(res, error); }
 };
 
-export const getTransactionById = async (req: Request, res: Response) => {
+export const getOne = async (req: Request, res: Response) => {
     try {
-        const id = req.body.id;
-        const result = await transactionsService.getTransactionById(id);
-        if (result.length == 0) {
-            return res.status(400).json({
-                message: 'Data not found',
-            });
-        }
-        res.status(201).json(result);
-    } catch (error) {
-        handleError(res, error);
-    }
-}
-
-export const addTransactionHandler = async (req: Request, res: Response) => {
-    try {
-        const requestBody = req.body;
-        const adminId = requestBody.adminId;
-        const result = await transactionsService.addTransaction(requestBody, adminId);
-        res.status(201).json(result);
-    } catch (error) {
-        handleError(res, error);
-    }
+        const found = await service.getTransaction(Number(req.params.id));
+        if (!found) { res.status(404).json({ message: "Data not found" }); return; }
+        res.json(found);
+    } catch (error) { handleError(res, error); }
 };
 
-export const updateTransactionHandler = async (req: Request, res: Response) => {
-    try {
-        const requestBody = req.body;
-        const adminId = Number(requestBody.adminId);
-        const result = await transactionsService.updateTransaction(requestBody, adminId);
-        res.json(result);
-    } catch (error) {
-        handleError(res, error);
-    }
-};
-
-export const softDeleteTransactionHandler = async (req: Request, res: Response) => {
-    try {
-        const requestBody = req.body;
-        const adminId = Number(req.body.adminId);
-        const result = await transactionsService.deleteTransaction(requestBody, adminId);
-        res.json(result);
-    } catch (error) {
-        handleError(res, error);
-    }
+export const add = async (req: Request, res: Response) => {
+    try { res.status(201).json(await service.addTransaction(req.body, res.locals.userId)); }
+    catch (error) { handleError(res, error); }
 };

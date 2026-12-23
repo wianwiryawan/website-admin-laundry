@@ -1,42 +1,10 @@
-import { z } from 'zod';
-import { createInsertSchema, createUpdateSchema } from "drizzle-zod";
-import { transactions } from "@/database/drizzle/schema";
+import { z } from "zod";
 
-// Validation: Handle validation logic.
-
-const insertSchema = createInsertSchema(transactions);
-const updateSchema = createUpdateSchema(transactions);
-
-export const addTransactionSchema = insertSchema.extend({
-    totalPrice: z.string()
-        .regex(/^\d+(\.\d{1,2})?$/, "Must be a valid price with up to 2 decimals")
-        .refine((val) => {
-            const num = Number(val);
-            return num >= 0 && num <= 99999999.99;
-        }, "Value out of range"),
-    items: z.array(
-        z.object({
-        serviceId: z.number(),
-        quantity: z.number().int().min(1),
-        perfumeId: z.number().optional(),
-        })
-    ),
-});
-
-export const updateTransactionSchema = updateSchema.extend({
-    transactionsId: z.number(),
-    totalPrice: z.string()
-        .regex(/^\d+(\.\d{1,2})?$/, "Must be a valid price with up to 2 decimals")
-        .refine((val) => {
-            const num = Number(val);
-            return num >= 0 && num <= 99999999.99;
-        }, "Value out of range"),
-    items: z.array(
-        z.object({
-            transactionsItemId: z.number(),
-            serviceId: z.number(),
-            quantity: z.number().int().min(1),
-            perfumeId: z.number().optional(),
-        })
-    ),
+export const addTransactionSchema = z.object({
+    customerId: z.number().int(),
+    isPaid: z.boolean().default(false),
+    items: z.array(z.object({
+        serviceId: z.number().int(),
+        quantity: z.number().positive().max(9999).multipleOf(0.01),
+    })).min(1),
 });

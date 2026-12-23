@@ -29,16 +29,16 @@ app.get('/api', (req: Request, res: Response) => {
 app.use('/api/auth/login', authLoginRoutes);
 
 // Mount the users routes
-app.use('/api/users', userRoutes);
+app.use('/api/users', requireStaff, userRoutes);
 
 // Mount the laundry routes
-app.use('/api/laundry-services', laundryRoutes);
+app.use('/api/laundry-services', requireStaff, laundryRoutes);
 
 // Mount the perfume routes
 app.use('/api/perfumes', perfumesRoutes);
 
 // Mount the transaction routes
-app.use('/api/transactions', transactionRoutes);
+app.use('/api/transactions', requireStaff, transactionRoutes);
 
 // Mount the customer routes
 app.use('/api/customers', requireStaff, customerRoutes);

@@ -1,15 +1,32 @@
 "use client";
 
+import { api } from "@/lib/api";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
 export function LoginForm() {
   const router = useRouter();
   const [showPassword, setShowPassword] = useState(false);
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [error, setError] = useState("");
+
+  async function handleLogin(e: React.FormEvent) {
+  e.preventDefault();
+  setError("");
+  try {
+    localStorage.removeItem("token");
+    const result = await api("/api/auth/login", { email, password });
+    localStorage.setItem("token", result.token);
+    router.push("/dashboard");
+  } catch (err) {
+    setError((err as Error).message);
+  }
+}
 
   return (
     <div className="min-h-screen flex items-center justify-center bg-stone-100 px-4">
-      <div className="w-full max-w-sm bg-white border border-stone-200 rounded-2xl p-10">
+      <form onSubmit={handleLogin} className="w-full max-w-sm bg-white border border-stone-200 rounded-2xl p-10">
 
         {/* Logo mark */}
         <div className="w-8 h-8 rounded-lg bg-neutral-900 flex items-center justify-center mb-8">
@@ -27,6 +44,7 @@ export function LoginForm() {
             Email
           </label>
           <input
+            value={email} onChange={(e) => setEmail(e.target.value)}
             id="email"
             name="email"
             type="email"
@@ -42,6 +60,7 @@ export function LoginForm() {
           </label>
           <div className="relative flex items-center">
             <input
+              value={password} onChange={(e) => setPassword(e.target.value)}
               id="password"
               name="password"
               type={showPassword ? "text" : "password"}
@@ -69,11 +88,11 @@ export function LoginForm() {
             Forgot password?
           </a>
         </div>
-
+        
+        {error && <p className="text-sm text-red-600 mb-3">{error}</p>}
         {/* Submit */}
         <button
-          type="button"
-          onClick={() => router.push("/dashboard")}
+          type="submit"
           className="w-full py-2.5 text-sm font-medium text-white bg-neutral-900 rounded-lg hover:bg-neutral-700 active:scale-[0.99] transition"
         >
           Sign in
@@ -86,7 +105,7 @@ export function LoginForm() {
             Create one
           </a>
         </p>
-      </div>
+      </form>
     </div>
   );
 }
