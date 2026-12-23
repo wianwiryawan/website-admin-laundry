@@ -1,4 +1,4 @@
-import { eq, inArray, desc } from "drizzle-orm";
+import { eq, inArray, desc, and, ne } from "drizzle-orm";
 import { db } from "@/database/drizzle/db";
 import { service, transactions, transactionsItem } from "@/database/drizzle/schema";
 import { AppError } from "@/api/api.global";
@@ -7,10 +7,17 @@ import { addTransactionSchema, updateStatusSchema } from "./validation";
 const details = { customer: true, transactionsItem: { with: { service: true } } } as const;
 
 export const getTransactions = () =>
-    db.query.transactions.findMany({ with: details, orderBy: desc(transactions.transactionsId) });
+    db.query.transactions.findMany({
+        with: details,
+        where: ne(transactions.status, 2),
+        orderBy: desc(transactions.transactionsId),
+    });
 
 export const getTransaction = (id: number) =>
-    db.query.transactions.findFirst({ with: details, where: eq(transactions.transactionsId, id) });
+    db.query.transactions.findFirst({
+        with: details,
+        where: and(eq(transactions.transactionsId, id), ne(transactions.status, 2)),
+    });
 
 export const addTransaction = async (body: unknown, adminId: number) => {
     const data = addTransactionSchema.parse(body);
@@ -53,7 +60,12 @@ export const addTransaction = async (body: unknown, adminId: number) => {
 export const updateStatus = async (id: number, body: unknown, adminId: number) => {
     const data = updateStatusSchema.parse(body);
     const [updated] = await db.update(transactions)
-        .set({ ...data, updatedBy: adminId, updatedDate: new Date() })
+        .set({
+            ...data,
+            updatedBy: adminId,
+            updatedDate: new Date(),
+            ...(data.status === 2 ? { deletedBy: adminId, deletedDate: new Date() } : {}),
+        })
         .where(eq(transactions.transactionsId, id))
         .returning();
     if (!updated) throw new AppError(404, "Data not found");

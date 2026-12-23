@@ -125,6 +125,10 @@ export default function TransactionsPage() {
                 {t.isPaid && (
                     <button className={button} onClick={() => update(t.transactionsId, { isPaid: false })}>Mark as unpaid</button>
                 )}
+
+                <button className="text-red-600 underline" onClick={() => {
+                  if (confirm(`Cancel order #${t.transactionsId}?`)) update(t.transactionsId, { status: 2 });
+                }}>Cancel</button>
             </div>
             <Link className="underline" href={`/dashboard/transactions/${t.transactionsId}/receipt`}>Receipt</Link>
           </li>

@@ -12,4 +12,5 @@ export const addTransactionSchema = z.object({
 export const updateStatusSchema = z.object({
     progress: z.number().int().min(0).max(3).optional(),
     isPaid: z.boolean().optional(),
+    status: z.literal(2).optional(), // 2 = cancelled
 });
