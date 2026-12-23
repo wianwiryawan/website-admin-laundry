@@ -5,6 +5,8 @@ import userRoutes from './src/api/users/route';
 import laundryRoutes from './src/api/laundry-services/route';
 import perfumesRoutes from './src/api/perfumes/route';
 import transactionRoutes from './src/api/transactions/route';
+import customerRoutes from './src/api/customers/route';
+import { requireStaff } from './src/lib/auth';
 
 const app: Application = express();
 
@@ -37,6 +39,9 @@ app.use('/api/perfumes', perfumesRoutes);
 
 // Mount the transaction routes
 app.use('/api/transactions', transactionRoutes);
+
+// Mount the customer routes
+app.use('/api/customers', requireStaff, customerRoutes);
 
 const PORT = process.env.NODE_PORT || 3002;
 app.listen(PORT, () => console.log(`Server running on http://localhost:${PORT}`));

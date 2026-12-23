@@ -24,6 +24,7 @@ export const service = pgTable("service", {
 	duration: integer("duration").notNull(), // duration in hours
 	price: numeric("price", { precision: 10, scale: 2 }),
 	description: varchar("description", { length: 100 }),
+	unit: varchar("unit", { length: 10 }).notNull().default("kg"),
 	status: smallint("status").notNull().default(1).$type<0 | 1 | 2>(), // 0 = inactive, 1 = active, 2 = deleted
 	createdDate: timestamp("created_date").defaultNow().notNull(),
 	updatedDate: timestamp("updated_date"),
@@ -40,7 +41,10 @@ export const service = pgTable("service", {
 export const transactions = pgTable("transactions", {
 	transactionsId: serial("transactions_id").primaryKey().notNull(),
 	transactionDate: timestamp("transaction_date").defaultNow().notNull(),
-	userId: integer("user_id").notNull().references(() => user.userId),
+	customerId: integer("customer_id").notNull().references(() => customer.customerId),
+	dueDate: timestamp("due_date").notNull(),
+	progress: smallint("progress").notNull().default(0), // 0 received, 1 washing, 2 ready, 3 picked up
+	isPaid: boolean("is_paid").notNull().default(false),
 	totalPrice: numeric("total_price", { precision: 10, scale: 2 }).notNull(),
 	status: smallint("status").notNull().default(1).$type<0 | 1 | 2>(), // 0 = inactive, 1 = active, 2 = deleted
 	createdDate: timestamp("created_date").defaultNow().notNull(),
@@ -50,8 +54,8 @@ export const transactions = pgTable("transactions", {
 	updatedBy: integer("updated_by").references(() => user.userId),
 	deletedBy: integer("deleted_by").references(() => user.userId),
 }, (table) => [
-	index("idx_transactions_user").on(table.userId),
-	index("idx_transactions_user_date").on(table.userId, table.transactionDate),
+	index("idx_transactions_user").on(table.customerId),
+	index("idx_transactions_user_date").on(table.customerId, table.transactionDate),
 	index("idx_transactions_created_by").on(table.createdBy),
 	index("idx_transactions_updated_by").on(table.updatedBy),
 	index("idx_transactions_deleted_by").on(table.deletedBy),
@@ -61,7 +65,9 @@ export const transactionsItem = pgTable("transactions_item", {
 	transactionsItemId: serial("transactions_item_id").primaryKey().notNull(),
 	transactionsId: integer("transactions_id").notNull().references(() => transactions.transactionsId),
 	serviceId: integer("service_id").notNull().references(() => service.serviceId),
-	quantity: integer("quantity").notNull().default(1),
+	quantity: numeric("quantity", { precision: 8, scale: 2 }).notNull(),
+	unitPrice: numeric("unit_price", { precision: 10, scale: 2 }).notNull(),
+	subtotal: numeric("subtotal", { precision: 10, scale: 2 }).notNull(),
 	perfumeId: integer("perfume_id").references(() => perfume.perfumeId),
 	status: smallint("status").notNull().default(1).$type<0 | 1 | 2>(), // 0 = inactive, 1 = active, 2 = deleted
 	createdDate: timestamp("created_date").defaultNow().notNull(),
@@ -102,3 +108,13 @@ export const user = pgTable("user", {
 	index("idx_user_updated_by").on(table.updatedBy),
 	index("idx_user_deleted_by").on(table.deletedBy),
 ]);
+
+export const customer = pgTable("customer", {
+  customerId: serial("customer_id").primaryKey(),
+  name: varchar("name", { length: 100 }).notNull(),
+  phoneNumber: varchar("phone_number", { length: 25 }).notNull(),
+  address: varchar("address", { length: 150 }),
+  createdDate: timestamp("created_date").defaultNow().notNull(),
+  createdBy: integer("created_by").notNull().references(() => user.userId),
+});
+
