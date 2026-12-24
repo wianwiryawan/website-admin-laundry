@@ -11,7 +11,10 @@ import { requireStaff } from './src/lib/auth';
 const app: Application = express();
 
 app.use(cors({
-  origin: 'http://localhost:3001',
+  origin: [
+    'http://localhost:3001',
+    /^http:\/\/(10\.\d+|192\.168|172\.(1[6-9]|2\d|3[01]))\.\d+\.\d+:3001$/,
+  ],
   credentials: true,
 }));
 
