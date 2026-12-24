@@ -120,3 +120,7 @@
     @apply bg-background text-foreground;
   }
 }
+
+@media print {
+  [data-slot="sidebar"] { display: none !important; }
+}
