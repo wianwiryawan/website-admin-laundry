@@ -1,7 +1,18 @@
 import { Router } from "express";
 import * as usersController from './controller';
+import { requireAdmin } from '../../lib/auth';
 
 const router = Router();
+
+router.post('/edit/password', async (req, res, next) => {
+    try {
+        await usersController.passwordUpdateByIdHandler(req, res);
+    } catch (error) {
+        next(error);
+    }
+});
+
+router.use(requireAdmin); // every route below is admin only
 
 // List all users
 router.get('/', async (req, res, next) => {
@@ -43,14 +54,6 @@ router.post('/register', async (req, res, next) => {
 router.put('/edit', async (req, res, next) => {
     try {
         await usersController.updateUserByIdHandler(req, res);
-    } catch (error) {
-        next(error);
-    }
-});
-
-router.post('/edit/password', async (req, res, next) => {
-    try {
-        await usersController.passwordUpdateByIdHandler(req, res);
     } catch (error) {
         next(error);
     }

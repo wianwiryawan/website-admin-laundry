@@ -150,6 +150,11 @@ export const passwordUpdateById = async (userData: unknown) => {
 
     const result = parsed.data;
 
+    const [current] = await db.select().from(user).where(eq(user.userId, result.userId));
+    if (!current || !(await bcrypt.compare(result.oldPassword, current.passwordHash))) {
+        throw new AppError(400, "Old password is wrong");
+    }
+
     if (result.newPassword == result.oldPassword) {
         return {
             message: "Password is same like old password"
@@ -161,7 +166,7 @@ export const passwordUpdateById = async (userData: unknown) => {
     const data = {
         passwordHash: passwordHash,
         updatedBy: result.userId,
-        ubdatedDate: now(),
+        updatedDate: now(),
     };
 
     try {
@@ -173,7 +178,6 @@ export const passwordUpdateById = async (userData: unknown) => {
             .returning();
     
         return {
-            updated,
             message: "User password updated successfully"
         };
     } catch (error) {

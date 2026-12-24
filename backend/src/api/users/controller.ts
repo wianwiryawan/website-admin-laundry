@@ -61,7 +61,7 @@ export const updateUserByIdHandler = async (req: Request, res: Response) => {
 
 export const passwordUpdateByIdHandler = async (req: Request, res: Response) => {
     try {
-        const requestBody = req.body;
+        const requestBody = { ...req.body, userId: Number(res.locals.userId) };
         const result = await usersService.passwordUpdateById(requestBody);
         res.json(result);
     } catch (error) {

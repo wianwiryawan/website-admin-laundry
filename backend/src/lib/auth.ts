@@ -10,8 +10,17 @@ export function requireStaff(req: Request, res: Response, next: NextFunction) {
             return;
         }
         res.locals.userId = payload.userId;
+        res.locals.role = payload.role;
         next();
     } catch {
         res.status(401).json({ message: "Please log in" });
     }
+}
+
+export function requireAdmin(req: Request, res: Response, next: NextFunction) {
+    if (res.locals.role !== 0) {
+        res.status(403).json({ message: "Admins only" });
+        return;
+    }
+    next();
 }
