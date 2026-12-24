@@ -13,6 +13,8 @@ router.get('/', async (req, res, next) => {
     }
 });
 
+router.get('/categories', laundryServiceController.listCategories);
+
 // Get new laundry service by id
 router.get('/:id', async (req, res, next) => {
     try {
@@ -23,6 +25,8 @@ router.get('/:id', async (req, res, next) => {
 });
 
 router.use(requireAdmin);
+
+router.post('/categories', laundryServiceController.addCategory);
 
 // Add new laundry service
 router.post('/add', async (req, res, next) => {

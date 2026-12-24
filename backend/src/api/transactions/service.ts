@@ -41,7 +41,8 @@ export const addTransaction = async (body: unknown, adminId: number) => {
         };
     });
 
-    const now = new Date();
+    const now = data.transactionDate ?? new Date();
+
     return db.transaction(async (tx) => {
         const [created] = await tx.insert(transactions).values({
             customerId: data.customerId,
@@ -59,10 +60,19 @@ export const addTransaction = async (body: unknown, adminId: number) => {
 };
 
 export const updateStatus = async (id: number, body: unknown, adminId: number) => {
-    const data = updateStatusSchema.parse(body);
+    const { transactionDate, ...data } = updateStatusSchema.parse(body);
+    let dates = {};
+    if (transactionDate) {
+        const [order] = await db.select().from(transactions).where(eq(transactions.transactionsId, id));
+        if (!order) throw new AppError(404, "Data not found");
+        const duration = order.dueDate.getTime() - order.transactionDate.getTime();
+        dates = { transactionDate, dueDate: new Date(transactionDate.getTime() + duration) };
+    }
+
     const [updated] = await db.update(transactions)
         .set({
             ...data,
+            ...dates,
             ...(data.isPaid !== undefined ? { paidDate: data.isPaid ? new Date() : null } : {}),
             updatedBy: adminId,
             updatedDate: new Date(),

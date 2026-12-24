@@ -1,14 +1,18 @@
 import { asc, eq, ne } from "drizzle-orm";
 import { db } from "@/database/drizzle/db";
-import { service } from '@/database/drizzle/schema';
-import { createLaundryServiceValidation, updateLaundryServiceValidation } from './validation';
+import { service, serviceCategory } from '@/database/drizzle/schema';
+import { createLaundryServiceValidation, updateLaundryServiceValidation, addCategorySchema } from './validation';
 import { now } from '@/api/api.global';
 import { AppError } from "@/api/api.global";
 
 // Services: Handle business logic and talk to the database.
 
 export const getAllLaundryServices = async () => {
-    return db.select().from(service).where(ne(service.status, 2)).orderBy(asc(service.serviceId));
+    return db.query.service.findMany({
+        with: { category: true },
+        where: ne(service.status, 2),
+        orderBy: asc(service.serviceId),
+    });
 };
 
 export const getLaundryById = async (serviceId: number) => {
@@ -33,6 +37,7 @@ export const addLaundryService = async (requestBody: unknown, adminId: number) =
         description: validatedData.description,
         status: validatedData.status as 0 | 1 | 2,
         unit: validatedData.unit,
+        categoryId: validatedData.categoryId,
         createdDate: now(),
         createdBy: adminId
     };
@@ -113,4 +118,17 @@ export const softDeleteLaundryService = async (serviceId: number, adminId: numbe
         data: deleted[0].serviceName,
         message: "Laundry service deleted successfully"
     };
+};
+
+export const getCategories = () =>
+    db.select().from(serviceCategory).orderBy(asc(serviceCategory.categoryName));
+
+export const addCategory = async (body: unknown, adminId: number) => {
+    const data = addCategorySchema.parse(body);
+    const [created] = await db.insert(serviceCategory)
+        .values({ ...data, createdBy: adminId })
+        .onConflictDoNothing()
+        .returning();
+    if (!created) throw new AppError(400, "Category already exists");
+    return created;
 };

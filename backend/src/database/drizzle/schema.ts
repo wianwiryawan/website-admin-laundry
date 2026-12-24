@@ -25,6 +25,7 @@ export const service = pgTable("service", {
 	price: numeric("price", { precision: 10, scale: 2 }),
 	description: varchar("description", { length: 100 }),
 	unit: varchar("unit", { length: 10 }).notNull().default("kg"),
+	categoryId: integer("category_id").references(() => serviceCategory.categoryId),
 	status: smallint("status").notNull().default(1).$type<0 | 1 | 2>(), // 0 = inactive, 1 = active, 2 = deleted
 	createdDate: timestamp("created_date").defaultNow().notNull(),
 	updatedDate: timestamp("updated_date"),
@@ -119,3 +120,9 @@ export const customer = pgTable("customer", {
   createdBy: integer("created_by").notNull().references(() => user.userId),
 });
 
+export const serviceCategory = pgTable("service_category", {
+	categoryId: serial("category_id").primaryKey(),
+	categoryName: varchar("category_name", { length: 50 }).notNull().unique(),
+	createdDate: timestamp("created_date").defaultNow().notNull(),
+	createdBy: integer("created_by").notNull().references(() => user.userId),
+});

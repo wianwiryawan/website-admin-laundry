@@ -55,3 +55,13 @@ export const softDeleteLaundryServiceHandler = async (req: Request, res: Respons
         handleError(res, error);
     };
 };
+
+export const listCategories = async (req: Request, res: Response) => {
+    try { res.json(await laundryServicesService.getCategories()); }
+    catch (error) { handleError(res, error); }
+};
+
+export const addCategory = async (req: Request, res: Response) => {
+    try { res.status(201).json(await laundryServicesService.addCategory(req.body, res.locals.userId)); }
+    catch (error) { handleError(res, error); }
+};

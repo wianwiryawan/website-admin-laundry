@@ -1,11 +1,15 @@
 import { relations } from "drizzle-orm";
-import { user, service, perfume, transactions, transactionsItem, customer } from "./schema";
+import { user, service, perfume, transactions, transactionsItem, customer, serviceCategory } from "./schema";
 
 export const perfumeRelations = relations(perfume, ({ many }) => ({
     transactionsItem: many(transactionsItem),
 }));
 
-export const serviceRelations = relations(service, ({ many }) => ({
+export const serviceRelations = relations(service, ({ one, many }) => ({
+    category: one(serviceCategory, {
+        fields: [service.categoryId],
+        references: [serviceCategory.categoryId],
+    }),
     transactionsItem: many(transactionsItem),
 }));
 

@@ -3,14 +3,16 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { api } from "@/lib/api";
+import { Service, groupServices } from "@/lib/services";
 
 type Customer = { customerId: number; name: string; phoneNumber: string };
-type Service = { serviceId: number; serviceName: string; price: string; unit: string };
-type Transaction = { transactionsId: number; totalPrice: string; dueDate: string; isPaid: boolean; customer: Customer, progress: number; };
+type Transaction = { transactionsId: number; totalPrice: string; transactionDate: string; dueDate: string; isPaid: boolean; customer: Customer; progress: number };
 
 const box = "border rounded-lg p-2";
 const button = "rounded-lg bg-neutral-900 text-white p-2";
 const steps = ["Received", "Washing", "Ready", "Picked up"];
+const toIso = (v: FormDataEntryValue | null) => (v ? new Date(String(v)).toISOString() : undefined);
+const dateTime = (v: string) => new Date(v).toLocaleString("id-ID", { dateStyle: "short", timeStyle: "short" });
 
 function readyLink(t: Transaction) {
   const text = [
@@ -100,6 +102,7 @@ export default function TransactionsPage() {
 
       <form className="flex flex-col gap-2" onSubmit={(e) => save(e, "/api/transactions/add", (f) => ({
         customerId: Number(f.get("customerId")),
+        transactionDate: toIso(f.get("transactionDate")),
         isPaid: f.get("isPaid") === "on",
         items: f.getAll("serviceId").map((serviceId, i) => ({
           serviceId: Number(serviceId),
@@ -114,7 +117,11 @@ export default function TransactionsPage() {
         {rows.map((row) => (
           <div key={row} className="flex gap-2">
             <select name="serviceId" required className={`${box} flex-1`}>
-              {services.map((s) => <option key={s.serviceId} value={s.serviceId}>{s.serviceName}: Rp{Number(s.price).toLocaleString("id-ID")}/{s.unit}</option>)}
+              {groupServices(services).map(([name, group]) => (
+                <optgroup key={name} label={name}>
+                  {group.map((s) => <option key={s.serviceId} value={s.serviceId}>{s.serviceName}: Rp{Number(s.price).toLocaleString("id-ID")}/{s.unit}</option>)}
+                </optgroup>
+              ))}
             </select>
             <input name="quantity" type="number" step="0.01" min="0.01" placeholder="Qty" required className={`${box} w-24`} />
             {rows.length > 1 && (
@@ -125,6 +132,10 @@ export default function TransactionsPage() {
         <button type="button" className="underline self-start" onClick={() => setRows([...rows, Date.now()])}>
           + Add service
         </button>
+        <label className="flex flex-col">
+          Arrival date (leave empty for now)
+          <input name="transactionDate" type="datetime-local" className={box} />
+        </label>
         <label><input name="isPaid" type="checkbox" /> Paid</label>
         <button className={button}>Save transaction</button>
       </form>
@@ -143,7 +154,7 @@ export default function TransactionsPage() {
         {shown.map((t) => (
           <li key={t.transactionsId} className={box}>
             #{t.transactionsId} {t.customer.name}, Rp{Number(t.totalPrice).toLocaleString("id-ID")},
-            ready {new Date(t.dueDate).toLocaleDateString("id-ID")}, {t.isPaid ? "paid" : "unpaid"}{" "}
+            in {dateTime(t.transactionDate)}, ready {dateTime(t.dueDate)}
             <div className="mt-2 flex gap-2">
                 <select value={t.progress} className={box}
                     onChange={(e) => update(t.transactionsId, { progress: Number(e.target.value) })}>
@@ -167,6 +178,16 @@ export default function TransactionsPage() {
                   </a>
                 )}
             </div>
+            <details className="my-2">
+              <summary>Change arrival date</summary>
+              <form className="flex gap-2 mt-2" onSubmit={(e) => {
+                e.preventDefault();
+                update(t.transactionsId, { transactionDate: toIso(new FormData(e.currentTarget).get("date")) });
+              }}>
+                <input name="date" type="datetime-local" required className={box} />
+                <button className={button}>Save date</button>
+              </form>
+            </details>
             <Link className="underline" href={`/dashboard/transactions/${t.transactionsId}/receipt`}>Receipt</Link>
           </li>
         ))}

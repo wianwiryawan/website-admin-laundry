@@ -23,3 +23,6 @@ export const updateLaundryServiceValidation = updateLaundryServiceSchema.omit({
     serviceId: z.number(),
 });
 
+export const addCategorySchema = z.object({
+    categoryName: z.string().trim().min(1).max(50),
+});
