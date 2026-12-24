@@ -45,6 +45,7 @@ export const transactions = pgTable("transactions", {
 	dueDate: timestamp("due_date").notNull(),
 	progress: smallint("progress").notNull().default(0), // 0 received, 1 washing, 2 ready, 3 picked up
 	isPaid: boolean("is_paid").notNull().default(false),
+	paidDate: timestamp("paid_date"),
 	totalPrice: numeric("total_price", { precision: 10, scale: 2 }).notNull(),
 	status: smallint("status").notNull().default(1).$type<0 | 1 | 2>(), // 0 = inactive, 1 = active, 2 = deleted
 	createdDate: timestamp("created_date").defaultNow().notNull(),

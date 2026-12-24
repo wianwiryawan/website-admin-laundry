@@ -46,6 +46,7 @@ export const addTransaction = async (body: unknown, adminId: number) => {
         const [created] = await tx.insert(transactions).values({
             customerId: data.customerId,
             isPaid: data.isPaid,
+            paidDate: data.isPaid ? now : null,
             totalPrice: String(total),
             transactionDate: now,
             dueDate: new Date(now.getTime() + hours * 3_600_000),
@@ -62,6 +63,7 @@ export const updateStatus = async (id: number, body: unknown, adminId: number) =
     const [updated] = await db.update(transactions)
         .set({
             ...data,
+            ...(data.isPaid !== undefined ? { paidDate: data.isPaid ? new Date() : null } : {}),
             updatedBy: adminId,
             updatedDate: new Date(),
             ...(data.status === 2 ? { deletedBy: adminId, deletedDate: new Date() } : {}),
