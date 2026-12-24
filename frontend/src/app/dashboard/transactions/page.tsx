@@ -12,6 +12,16 @@ const box = "border rounded-lg p-2";
 const button = "rounded-lg bg-neutral-900 text-white p-2";
 const steps = ["Received", "Washing", "Ready", "Picked up"];
 
+function readyLink(t: Transaction) {
+  const text = [
+    `Halo ${t.customer.name},`,
+    `cucian Anda (Nota #${t.transactionsId}) sudah selesai dan bisa diambil.`,
+    t.isPaid ? "Status: LUNAS" : `Total yang perlu dibayar: Rp${Number(t.totalPrice).toLocaleString("id-ID")}`,
+    "Terima kasih - Wijaya Laundry Express",
+  ].join("\n");
+  return `https://wa.me/${t.customer.phoneNumber}?text=${encodeURIComponent(text)}`;
+}
+
 export default function TransactionsPage() {
   const [customers, setCustomers] = useState<Customer[]>([]);
   const [services, setServices] = useState<Service[]>([]);
@@ -135,6 +145,12 @@ export default function TransactionsPage() {
                 <button className="text-red-600 underline" onClick={() => {
                   if (confirm(`Cancel order #${t.transactionsId}?`)) update(t.transactionsId, { status: 2 });
                 }}>Cancel</button>
+
+                {t.progress === 2 && (
+                  <a href={readyLink(t)} target="_blank" rel="noreferrer" className="underline text-green-700 self-center">
+                    Tell customer
+                  </a>
+                )}
             </div>
             <Link className="underline" href={`/dashboard/transactions/${t.transactionsId}/receipt`}>Receipt</Link>
           </li>
