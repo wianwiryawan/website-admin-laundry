@@ -29,6 +29,7 @@ export default function TransactionsPage() {
   const [message, setMessage] = useState("");
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState("all");
+  const [rows, setRows] = useState([0]);
 
   async function load() {
     try {
@@ -51,6 +52,7 @@ export default function TransactionsPage() {
     try {
       await api(path, toBody(new FormData(form)));
       form.reset();
+      if (path === "/api/transactions/add") setRows([0]);
       setMessage("Saved");
       load();
     } catch (err) {
@@ -99,17 +101,30 @@ export default function TransactionsPage() {
       <form className="flex flex-col gap-2" onSubmit={(e) => save(e, "/api/transactions/add", (f) => ({
         customerId: Number(f.get("customerId")),
         isPaid: f.get("isPaid") === "on",
-        items: [{ serviceId: Number(f.get("serviceId")), quantity: Number(f.get("quantity")) }],
+        items: f.getAll("serviceId").map((serviceId, i) => ({
+          serviceId: Number(serviceId),
+          quantity: Number(f.getAll("quantity")[i]),
+        })),
       }))}>
         <h2 className="font-bold">New transaction</h2>
         <select name="customerId" required className={box}>
           <option value="">Choose customer</option>
           {customers.map((c) => <option key={c.customerId} value={c.customerId}>{c.name} ({c.phoneNumber})</option>)}
         </select>
-        <select name="serviceId" required className={box}>
-          {services.map((s) => <option key={s.serviceId} value={s.serviceId}>{s.serviceName}: Rp{Number(s.price).toLocaleString("id-ID")}/{s.unit}</option>)}
-        </select>
-        <input name="quantity" type="number" step="0.01" min="0.01" placeholder="Quantity (kg)" required className={box} />
+        {rows.map((row) => (
+          <div key={row} className="flex gap-2">
+            <select name="serviceId" required className={`${box} flex-1`}>
+              {services.map((s) => <option key={s.serviceId} value={s.serviceId}>{s.serviceName}: Rp{Number(s.price).toLocaleString("id-ID")}/{s.unit}</option>)}
+            </select>
+            <input name="quantity" type="number" step="0.01" min="0.01" placeholder="Qty" required className={`${box} w-24`} />
+            {rows.length > 1 && (
+              <button type="button" className="text-red-600" onClick={() => setRows(rows.filter((r) => r !== row))}>✕</button>
+            )}
+          </div>
+        ))}
+        <button type="button" className="underline self-start" onClick={() => setRows([...rows, Date.now()])}>
+          + Add service
+        </button>
         <label><input name="isPaid" type="checkbox" /> Paid</label>
         <button className={button}>Save transaction</button>
       </form>
