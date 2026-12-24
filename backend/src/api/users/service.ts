@@ -1,7 +1,8 @@
 import { db } from '@/database/drizzle/db';
 import { user } from '@/database/drizzle/schema';
 import { adminCreateUserSchema, updateUserSchema, updatePasswordSchema, deleteUserSchema, registerUserSchema } from './validation';
-import { eq } from 'drizzle-orm';
+import { eq, getTableColumns } from 'drizzle-orm';
+const { passwordHash: _hidden, ...safeColumns } = getTableColumns(user);
 import bcrypt from 'bcrypt';
 import { now } from '@/api/api.global';
 import { AppError } from '@/api/api.global';
@@ -9,11 +10,11 @@ import { AppError } from '@/api/api.global';
 // Services: Handle business logic and talk to the database.
 
 export const getAllUsers = async () => {
-    return db.select().from(user);
+    return db.select(safeColumns).from(user);
 }
 
 export const getUserById = async (userId: number) => {
-    return db.select().from(user).where(
+    return db.select(safeColumns).from(user).where(
         eq(user.userId, userId)
     );
 }
@@ -45,7 +46,7 @@ export const userSelfRegister = async (userData: unknown) => {
         const inserted = await db
             .insert(user)
             .values(data)
-            .returning();
+            .returning(safeColumns);
         
         return {
             data: inserted[0],
@@ -84,7 +85,7 @@ export const updateUserById = async (userData: unknown, adminId: number) => {
             .where(
                 eq(user.userId, result.userId)
             )
-            .returning();
+            .returning(safeColumns);
     
         return {
             updated,
@@ -127,7 +128,8 @@ export const adminAddUser = async (userData: unknown, adminId: number) => {
         // Use validated data
         const inserted = await db
             .insert(user)
-            .values(data);
+            .values(data)
+            .returning(safeColumns);
 
         return {
             inserted,
@@ -175,7 +177,7 @@ export const passwordUpdateById = async (userData: unknown) => {
             .where(
                 eq(user.userId, result.userId)
             )
-            .returning();
+            .returning(safeColumns);
     
         return {
             message: "User password updated successfully"
@@ -208,7 +210,7 @@ export const softDeleteUserById = async (userId: number, adminId: number) => {
             .where(
                 eq(user.userId, userId)
             )
-            .returning();
+            .returning(safeColumns);
         
         return {
             deleted,
