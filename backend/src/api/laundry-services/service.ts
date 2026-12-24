@@ -1,4 +1,4 @@
-import { asc, eq } from "drizzle-orm";
+import { asc, eq, ne } from "drizzle-orm";
 import { db } from "@/database/drizzle/db";
 import { service } from '@/database/drizzle/schema';
 import { createLaundryServiceValidation, updateLaundryServiceValidation } from './validation';
@@ -8,7 +8,7 @@ import { AppError } from "@/api/api.global";
 // Services: Handle business logic and talk to the database.
 
 export const getAllLaundryServices = async () => {
-    return db.select().from(service).orderBy(asc(service.serviceId));
+    return db.select().from(service).where(ne(service.status, 2)).orderBy(asc(service.serviceId));
 };
 
 export const getLaundryById = async (serviceId: number) => {
@@ -32,6 +32,7 @@ export const addLaundryService = async (requestBody: unknown, adminId: number) =
         price: validatedData.price,
         description: validatedData.description,
         status: validatedData.status as 0 | 1 | 2,
+        unit: validatedData.unit,
         createdBy: adminId
     };
 

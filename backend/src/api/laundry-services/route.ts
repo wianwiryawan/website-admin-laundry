@@ -1,5 +1,6 @@
 import { Router } from "express";
 import * as laundryServiceController from './controller';
+import { requireAdmin } from '../../lib/auth';
 
 const router = Router();
 
@@ -20,6 +21,8 @@ router.get('/:id', async (req, res, next) => {
         next(error);
     }
 });
+
+router.use(requireAdmin);
 
 // Add new laundry service
 router.post('/add', async (req, res, next) => {

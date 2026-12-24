@@ -1,9 +1,9 @@
 import { getApiBaseUrl } from "./utils";
 
-export async function api(path: string, body?: unknown) {
+export async function api(path: string, body?: unknown, method?: string) {
   const token = localStorage.getItem("token");
   const res = await fetch(`${getApiBaseUrl()}${path}`, {
-    method: body ? "POST" : "GET",
+    method: method ?? (body ? "POST" : "GET"),
     headers: {
       "Content-Type": "application/json",
       ...(token ? { Authorization: `Bearer ${token}` } : {}),

@@ -6,11 +6,6 @@ import { handleError } from '@/api/api.global';
 
 export const getAllLaundryServicesHandler = async (req: Request, res: Response) => {
     const result = await laundryServicesService.getAllLaundryServices();
-    if (result.length == 0) {
-        return res.status(404).json({
-            message: 'Data not found',
-        });
-    };
     res.json(result);
 };
 
@@ -31,7 +26,7 @@ export const getLaundryById = async (req: Request, res: Response) => {
 
 export const addLaundryServiceHandler = async (req: Request, res: Response) => {
     try {
-        const adminId = req.body.adminId;
+        const adminId = res.locals.userId;
         const result = await laundryServicesService.addLaundryService(req.body, adminId);
         res.status(201).json(result);
     } catch (error) {
@@ -42,7 +37,7 @@ export const addLaundryServiceHandler = async (req: Request, res: Response) => {
 export const updateLaundryServiceHandler = async (req: Request, res: Response) => {
     try {
         const requestBody = req.body;
-        const adminId = requestBody.adminId;
+        const adminId = res.locals.userId;
         const result = await laundryServicesService.updateLaundryServiceById(requestBody, adminId);
         res.json(result);
     } catch (error) {
@@ -53,7 +48,7 @@ export const updateLaundryServiceHandler = async (req: Request, res: Response) =
 export const softDeleteLaundryServiceHandler = async (req: Request, res: Response) => {
     try {
         const serviceId = Number(req.params.id);
-        const adminId = Number(req.body.adminId);
+        const adminId = res.locals.userId;
         const result = await laundryServicesService.softDeleteLaundryService(serviceId, adminId);
         res.json(result);
     } catch (error) {
