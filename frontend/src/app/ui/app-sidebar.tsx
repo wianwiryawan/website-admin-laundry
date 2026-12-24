@@ -43,6 +43,7 @@ const data = {
         { title: "Dashboard", url: "/dashboard" },
         { title: "Transactions", url: "/dashboard/transactions" },
         { title: "Services", url: "/dashboard/services" },
+        { title: "Reports", url: "/dashboard/reports" },
       ],
     },
   ],
