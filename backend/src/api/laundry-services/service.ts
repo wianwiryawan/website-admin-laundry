@@ -33,6 +33,7 @@ export const addLaundryService = async (requestBody: unknown, adminId: number) =
         description: validatedData.description,
         status: validatedData.status as 0 | 1 | 2,
         unit: validatedData.unit,
+        createdDate: now(),
         createdBy: adminId
     };
 
