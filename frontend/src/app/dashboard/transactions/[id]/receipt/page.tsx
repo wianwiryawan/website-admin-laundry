@@ -42,8 +42,10 @@ export default function ReceiptPage() {
   const whatsapp = `https://wa.me/${data.customer.phoneNumber}?text=${encodeURIComponent(lines.join("\n"))}`;
 
   return (
-    <main className="mx-auto max-w-xs p-4">
-      <pre className="whitespace-pre-wrap font-mono text-sm">{lines.join("\n")}</pre>
+    // For 80 mm paper, use print:w-[80mm].
+    <main className="mx-auto w-full max-w-xs p-4 print:mx-0 print:w-[58mm] print:max-w-none print:p-1">
+      <style>{`@page { margin: 0; }`}</style>
+      <pre className="whitespace-pre-wrap font-mono text-sm print:text-[11px] print:leading-tight print:text-black"></pre>
       <div className="mt-4 flex gap-3 print:hidden">
         <button onClick={() => window.print()} className="rounded-lg bg-neutral-900 text-white px-4 py-2">Print</button>
         <a href={whatsapp} target="_blank" rel="noreferrer" className="rounded-lg border px-4 py-2">WhatsApp</a>
