@@ -1,0 +1,42 @@
+services:
+  db:
+    image: postgres:${POSTGRES_VERSION:?missing in .env}
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: laundry_db
+      POSTGRES_USER: wijaya_laundry
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?missing in .env}
+    volumes:
+      - laundry-data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U wijaya_laundry -d laundry_db"]
+      interval: 5s
+      retries: 10
+
+  backend:
+    build: ./backend
+    restart: unless-stopped
+    environment:
+      DB_HOST: db
+      DB_PORT: 5432
+      DB_NAME: laundry_db
+      DB_USERNAME: wijaya_laundry
+      DB_PASSWORD: ${DB_PASSWORD}
+      JWT_SECRET: ${JWT_SECRET:?missing in .env}
+      NODE_PORT: 3002
+    ports:
+      - "3002:3002"
+    depends_on:
+      db:
+        condition: service_healthy
+
+  frontend:
+    build: ./frontend
+    restart: unless-stopped
+    ports:
+      - "3001:3001"
+    depends_on:
+      - backend
+
+volumes:
+  laundry-data:
