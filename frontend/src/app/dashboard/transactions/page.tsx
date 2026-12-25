@@ -154,6 +154,7 @@ export default function TransactionsPage() {
         {shown.map((t) => (
           <li key={t.transactionsId} className={box}>
             #{t.transactionsId} {t.customer.name}, Rp{Number(t.totalPrice).toLocaleString("id-ID")},
+            {/* Change below to in {dateTime(t.transactionDate)}, ready {dateTime(t.dueDate)}, {t.isPaid ? "paid" : "unpaid"} to bring back paid or unpaid label */}
             in {dateTime(t.transactionDate)}, ready {dateTime(t.dueDate)}
             <div className="mt-2 flex gap-2">
                 <select value={t.progress} className={box}
