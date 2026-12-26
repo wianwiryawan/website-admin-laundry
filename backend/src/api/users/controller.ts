@@ -4,6 +4,15 @@ import { handleError } from '@/api/api.global';
 
 // Controllers: Handle HTTP request/response only.
 
+export const getHandler = async (req: Request, res: Response) => {
+    try {
+        const [me] = await usersService.getUserById(res.locals.userId);
+        res.json({ name: me.name, email: me.email, role: me.role });
+    } catch (error) {
+        handleError(res, error);
+    }
+}
+
 export const getAllUsersHandler = async (req: Request, res: Response) => {
     const result = await usersService.getAllUsers();
     if (result.length == 0) {

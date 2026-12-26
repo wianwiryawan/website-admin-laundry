@@ -82,12 +82,12 @@ export default function TransactionsPage() {
 
   return (
     <main className="mx-auto max-w-xl p-4 flex flex-col gap-6">
-      <button className={button} onClick={() => {
+      {/* <button className={button} onClick={() => {
         localStorage.removeItem("token");
         window.location.href = "/auth";
       }}>
         Log out
-      </button>
+      </button> */}
       {message && <p>{message}</p>}
 
       <form className="flex flex-col gap-2" onSubmit={(e) => save(e, "/api/customers/add", (f) => ({

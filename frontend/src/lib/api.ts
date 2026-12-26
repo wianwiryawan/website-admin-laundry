@@ -1,5 +1,10 @@
 import { getApiBaseUrl } from "./utils";
 
+export function logout() {
+  localStorage.removeItem("token");
+  window.location.href = "/auth";
+}
+
 export async function api(path: string, body?: unknown, method?: string) {
   const token = localStorage.getItem("token");
   const res = await fetch(`${getApiBaseUrl()}${path}`, {
@@ -12,8 +17,7 @@ export async function api(path: string, body?: unknown, method?: string) {
   });
   const data = await res.json();
   if (res.status === 401 && token) {
-    localStorage.removeItem("token");
-    window.location.href = "/auth";
+    logout();
   }
   if (!res.ok) throw new Error(data.message);
   return data;

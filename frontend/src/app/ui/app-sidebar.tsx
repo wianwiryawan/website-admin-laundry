@@ -1,18 +1,7 @@
 "use client"
 
 import * as React from "react"
-import {
-  AudioWaveform,
-  BookOpen,
-  Bot,
-  Command,
-  Frame,
-  GalleryVerticalEnd,
-  Map,
-  PieChart,
-  Settings2,
-  SquareTerminal,
-} from "lucide-react"
+import { GalleryVerticalEnd, SquareTerminal } from "lucide-react"
 
 import { NavMain } from "@/app/ui/nav-main"
 import { NavUser } from "@/app/ui/nav-user"
@@ -25,13 +14,7 @@ import {
   SidebarRail,
 } from "@/app/ui/sidebar"
 
-// This is sample data.
 const data = {
-  user: {
-    name: "Nama",
-    email: "m@example.com",
-    avatar: "/avatars/my_avatar.png",
-  },
   teams: [{ name: "Wijaya Laundry", logo: GalleryVerticalEnd, plan: "Express" }],
   navMain: [
     {
@@ -48,23 +31,6 @@ const data = {
       ],
     },
   ],
-  projects: [
-    {
-      name: "Design Engineering",
-      url: "#",
-      icon: Frame,
-    },
-    {
-      name: "Sales & Marketing",
-      url: "#",
-      icon: PieChart,
-    },
-    {
-      name: "Travel",
-      url: "#",
-      icon: Map,
-    },
-  ],
 }
 
 export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
@@ -77,7 +43,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
         <NavMain items={data.navMain} />
       </SidebarContent>
       <SidebarFooter>
-        <NavUser user={data.user} />
+        <NavUser />
       </SidebarFooter>
       <SidebarRail />
     </Sidebar>

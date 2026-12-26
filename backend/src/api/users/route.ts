@@ -12,6 +12,14 @@ router.post('/edit/password', async (req, res, next) => {
     }
 });
 
+router.get('/me', async (req, res, next) => {
+    try {
+        await usersController.getHandler(req, res);
+    } catch (error) {
+        next(error);
+    }
+});
+
 router.use(requireAdmin); // every route below is admin only
 
 // List all users
