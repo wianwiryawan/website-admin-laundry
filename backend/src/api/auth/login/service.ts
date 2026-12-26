@@ -1,4 +1,4 @@
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { db } from "@/database/drizzle/db";
 import { user } from "@/database/drizzle/schema";
 import { loginValidation } from './validation';
@@ -63,7 +63,7 @@ const findUserByEmail = async (email: string) => {
         })
         .from(user)
         .where(
-            eq(user.email, email)
+            and(eq(user.email, email), eq(user.status, 1)) // active accounts only
         );
 
     // Select always return an array even when no rows match

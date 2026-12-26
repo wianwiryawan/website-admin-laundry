@@ -21,11 +21,15 @@ export function handleError(res: Response, error: any) {
     }
 
     // other errors
-    const message = error instanceof Error ? error.message : 'Internal server error';
     const status = error instanceof AppError ? error.status : 500;
+    if (status >= 500) {
+        console.error(error); // details stay in the server log
+        res.status(status).json({ message: 'Internal server error' });
+        return;
+    }
 
     res.status(status).json({
-        message,
+        message:error.message,
     });
 }
 

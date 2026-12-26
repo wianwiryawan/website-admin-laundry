@@ -31,7 +31,7 @@ export const getUserByIdHandler = async (req: Request, res: Response) => {
 
 export const adminAddUserHandler = async (req: Request, res: Response) => {
     try {
-        const adminId = req.body.adminId;
+        const adminId = res.locals.userId;
         const result = await usersService.adminAddUser(req.body, adminId);
         res.status(201).json(result);
     } catch (error) {
@@ -51,7 +51,7 @@ export const userRegisterHandler = async (req: Request, res: Response) => {
 export const updateUserByIdHandler = async (req: Request, res: Response) => {
     try {
         const requestBody = req.body;
-        const adminId = requestBody.adminId;
+        const adminId = res.locals.userId;
         const result = await usersService.updateUserById(requestBody, adminId);
         res.json(result);
     } catch (error) {
@@ -72,7 +72,7 @@ export const passwordUpdateByIdHandler = async (req: Request, res: Response) => 
 export const softDeleteUserByIdHandler = async (req: Request, res: Response) => {
     try {
         const userId = Number(req.params.userId);
-        const adminId = Number(req.body.adminId);
+        const adminId = Number(res.locals.userId);
         const result = await usersService.softDeleteUserById(userId, adminId);
         res.json(result);
     } catch (error) {
