@@ -4,12 +4,14 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { api } from "@/lib/api";
 import { Service, groupServices } from "@/lib/services";
+import { Snackbar } from "@/app/ui/snackbar";
 
 type Customer = { customerId: number; name: string; phoneNumber: string };
 type Transaction = { transactionsId: number; totalPrice: string; transactionDate: string; dueDate: string; isPaid: boolean; customer: Customer; progress: number };
 
 const box = "border rounded-lg p-2";
-const button = "rounded-lg bg-neutral-900 text-white p-2";
+const button = "rounded-lg bg-green-700 text-white p-2";
+const buttonAmber = "rounded-lg bg-amber-700 text-white p-2";
 const steps = ["Received", "Washing", "Ready", "Picked up"];
 const toIso = (v: FormDataEntryValue | null) => (v ? new Date(String(v)).toISOString() : undefined);
 const dateTime = (v: string) => new Date(v).toLocaleString("id-ID", { dateStyle: "short", timeStyle: "short" });
@@ -81,25 +83,10 @@ export default function TransactionsPage() {
   });
 
   return (
-    <main className="mx-auto max-w-xl p-4 flex flex-col gap-6">
-      {/* <button className={button} onClick={() => {
-        localStorage.removeItem("token");
-        window.location.href = "/auth";
-      }}>
-        Log out
-      </button> */}
-      {message && <p>{message}</p>}
+    <div className="mx-auto w-full max-w-xl p-4 flex flex-col gap-6">
+      <Snackbar message={message} setMessage={setMessage} />
 
-      <form className="flex flex-col gap-2" onSubmit={(e) => save(e, "/api/customers/add", (f) => ({
-        name: f.get("name"),
-        phoneNumber: f.get("phone"),
-      }))}>
-        <h2 className="font-bold">New customer</h2>
-        <input name="name" placeholder="Name" required className={box} />
-        <input name="phone" placeholder="WhatsApp number" required className={box} />
-        <button className={button}>Add customer</button>
-      </form>
-
+      <h1 className="text-xl font-bold">New transaction</h1>
       <form className="flex flex-col gap-2" onSubmit={(e) => save(e, "/api/transactions/add", (f) => ({
         customerId: Number(f.get("customerId")),
         transactionDate: toIso(f.get("transactionDate")),
@@ -109,7 +96,6 @@ export default function TransactionsPage() {
           quantity: Number(f.getAll("quantity")[i]),
         })),
       }))}>
-        <h2 className="font-bold">New transaction</h2>
         <select name="customerId" required className={box}>
           <option value="">Choose customer</option>
           {customers.map((c) => <option key={c.customerId} value={c.customerId}>{c.name} ({c.phoneNumber})</option>)}
@@ -129,11 +115,11 @@ export default function TransactionsPage() {
             )}
           </div>
         ))}
-        <button type="button" className="underline self-start" onClick={() => setRows([...rows, Date.now()])}>
+        <button type="button" className={button} onClick={() => setRows([...rows, Date.now()])}>
           + Add service
         </button>
         <label className="flex flex-col">
-          Arrival date (leave empty for now)
+          Arrival date
           <input name="transactionDate" type="datetime-local" className={box} />
         </label>
         <label><input name="isPaid" type="checkbox" /> Paid</label>
@@ -152,47 +138,81 @@ export default function TransactionsPage() {
 
       <ul className="flex flex-col gap-2">
         {shown.map((t) => (
-          <li key={t.transactionsId} className={box}>
-            #{t.transactionsId} {t.customer.name}, Rp{Number(t.totalPrice).toLocaleString("id-ID")},
-            {/* Change below to in {dateTime(t.transactionDate)}, ready {dateTime(t.dueDate)}, {t.isPaid ? "paid" : "unpaid"} to bring back paid or unpaid label */}
-            in {dateTime(t.transactionDate)}, ready {dateTime(t.dueDate)}
-            <div className="mt-2 flex gap-2">
-                <select value={t.progress} className={box}
-                    onChange={(e) => update(t.transactionsId, { progress: Number(e.target.value) })}>
-                    {steps.map((label, i) => <option key={label} value={i}>{label}</option>)}
-                </select>
-                {!t.isPaid && (
-                    <button className={button} onClick={() => update(t.transactionsId, { isPaid: true })}>Mark as paid</button>
-                )}
-
-                {t.isPaid && (
-                    <button className={button} onClick={() => update(t.transactionsId, { isPaid: false })}>Mark as unpaid</button>
-                )}
-
-                <button className="text-red-600 underline" onClick={() => {
-                  if (confirm(`Cancel order #${t.transactionsId}?`)) update(t.transactionsId, { status: 2 });
-                }}>Cancel</button>
-
-                {t.progress === 2 && (
-                  <a href={readyLink(t)} target="_blank" rel="noreferrer" className="underline text-green-700 self-center">
-                    Tell customer
-                  </a>
-                )}
+                    <li key={t.transactionsId} className="border rounded-xl p-4 flex flex-col gap-3">
+            <div className="flex justify-between gap-3">
+              <div className="min-w-0">
+                <p className="font-semibold truncate">{t.customer.name}</p>
+                <p className="text-sm text-neutral-500">#{t.transactionsId}</p>
+              </div>
+              <div className="shrink-0 text-right">
+                <p className="font-semibold">Rp{Number(t.totalPrice).toLocaleString("id-ID")}</p>
+                <span className={`rounded-full px-2 py-0.5 text-xs ${t.isPaid ? "bg-green-100 text-green-800" : "bg-amber-100 text-amber-800"}`}>
+                  {t.isPaid ? "Paid" : "Unpaid"}
+                </span>
+              </div>
             </div>
-            <details className="my-2">
-              <summary>Change arrival date</summary>
-              <form className="flex gap-2 mt-2" onSubmit={(e) => {
-                e.preventDefault();
-                update(t.transactionsId, { transactionDate: toIso(new FormData(e.currentTarget).get("date")) });
-              }}>
-                <input name="date" type="datetime-local" required className={box} />
-                <button className={button}>Save date</button>
-              </form>
+
+            <div className="grid grid-cols-2 gap-2 text-sm">
+              <p><span className="block text-neutral-500">Arrived</span>{dateTime(t.transactionDate)}</p>
+              <p><span className="block text-neutral-500">Ready by</span>{dateTime(t.dueDate)}</p>
+            </div>
+
+            <div className="flex gap-2">
+              <select value={t.progress} aria-label="Progress" className={`${box} h-11 min-w-0 flex-1`}
+                onChange={(e) => update(t.transactionsId, { progress: Number(e.target.value) })}>
+                {steps.map((label, i) => <option key={label} value={i}>{label}</option>)}
+              </select>
+              {!t.isPaid && (
+                <button className={`${button} h-11 flex-1 bg-green-700 text-white`} onClick={() => update(t.transactionsId, { isPaid: true })}>
+                  Mark as paid
+                </button>
+              )}
+              {t.isPaid && (
+                <button className={`${buttonAmber} h-11 flex-1`} onClick={() => update(t.transactionsId, { isPaid: false })}>
+                  Mark as unpaid
+                </button>
+              )}
+            </div>
+
+            {t.progress === 2 && (
+              <a href={readyLink(t)} target="_blank" rel="noreferrer"
+                className="flex h-11 items-center justify-center rounded-lg bg-green-700 text-white">
+                Tell customer
+              </a>
+            )}
+
+            <details className="border-t pt-1">
+              <summary className="cursor-pointer py-2 text-sm text-neutral-600">More options</summary>
+              <div className="flex flex-col gap-3 pt-2">
+                <Link className="flex h-11 items-center justify-center rounded-lg border"
+                  href={`/dashboard/transactions/${t.transactionsId}/receipt`}>
+                  Receipt
+                </Link>
+                <form className="flex flex-col gap-2" onSubmit={(e) => {
+                  e.preventDefault();
+                  update(t.transactionsId, { transactionDate: toIso(new FormData(e.currentTarget).get("date")) });
+                }}>
+                  <label className="flex flex-col gap-1 text-sm">
+                    Change arrival date
+                    <input name="date" type="datetime-local" required className={`${box} h-11 w-full min-w-0 text-base`} />
+                  </label>
+                  <button className="h-11 rounded-lg border">Save date</button>
+                </form>
+                {t.isPaid && (
+                  <button className="h-11 rounded-lg border" onClick={() => update(t.transactionsId, { isPaid: false })}>
+                    Mark as unpaid
+                  </button>
+                )}
+                <button className="h-11 rounded-lg border border-red-200 text-red-600" onClick={() => {
+                  if (confirm(`Cancel order #${t.transactionsId}?`)) update(t.transactionsId, { status: 2 });
+                }}>
+                  Cancel order
+                </button>
+              </div>
             </details>
-            <Link className="underline" href={`/dashboard/transactions/${t.transactionsId}/receipt`}>Receipt</Link>
           </li>
         ))}
       </ul>
-    </main>
+    </div>
   );
 }
