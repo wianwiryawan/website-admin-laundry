@@ -77,6 +77,8 @@ export const updateLaundryServiceById = async (requestBody: unknown, adminId: nu
         price: validatedData.price,
         description: validatedData.description,
         status: validatedData.status as 0 | 1 | 2,
+        unit: validatedData.unit,
+        categoryId: validatedData.categoryId,
         updatedBy: adminId,
         updatedDate: now(),
     };
@@ -88,6 +90,10 @@ export const updateLaundryServiceById = async (requestBody: unknown, adminId: nu
             eq(service.serviceId, validatedData.serviceId)
         )
         .returning();
+
+    if (!updated.length) {
+        throw new AppError(404, "Data does not exist");
+    }
 
     return {
         data: updated[0].serviceName,
