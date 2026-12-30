@@ -47,7 +47,10 @@ export const transactions = pgTable("transactions", {
 	progress: smallint("progress").notNull().default(0), // 0 received, 1 washing, 2 ready, 3 picked up
 	isPaid: boolean("is_paid").notNull().default(false),
 	paidDate: timestamp("paid_date"),
-	totalPrice: numeric("total_price", { precision: 10, scale: 2 }).notNull(),
+	totalPrice: numeric("total_price", { precision: 10, scale: 2 }).notNull(), // after discount
+	discount: numeric("discount", { precision: 10, scale: 2 }).notNull().default("0"),
+	paidAmount: numeric("paid_amount", { precision: 10, scale: 2 }).notNull().default("0"), // deposit, while isPaid is false
+	note: varchar("note", { length: 200 }),
 	status: smallint("status").notNull().default(1).$type<0 | 1 | 2>(), // 0 = inactive, 1 = active, 2 = deleted
 	createdDate: timestamp("created_date").defaultNow().notNull(),
 	updatedDate: timestamp("updated_date"),

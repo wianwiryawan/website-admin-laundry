@@ -4,53 +4,121 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { api } from "@/lib/api";
+import { Snackbar } from "@/app/ui/snackbar";
 
-type Item = { transactionsItemId: number; quantity: string; unitPrice: string; subtotal: string; service: { serviceName: string; unit: string } };
+type Item = {
+  transactionsItemId: number; quantity: string; subtotal: string;
+  service: { serviceName: string; unit: string; category: { categoryName: string } | null };
+};
 type Receipt = {
-  transactionsId: number; transactionDate: string; dueDate: string; totalPrice: string; isPaid: boolean;
+  transactionsId: number; transactionDate: string; dueDate: string; updatedDate: string | null;
+  totalPrice: string; discount: string; paidAmount: string; isPaid: boolean; note: string | null;
   customer: { name: string; phoneNumber: string };
   transactionsItem: Item[];
 };
 
-const rp = (v: string) => "Rp" + Number(v).toLocaleString("id-ID");
+const box = "border rounded-lg p-2 h-11 w-full";
+const number = (v: string | number) => Number(v).toLocaleString("id-ID");
 const date = (v: string) => new Date(v).toLocaleString("id-ID", { dateStyle: "short", timeStyle: "short" });
+const row = (label: string, value: string | number) => `${label.padEnd(12)}: ${value}`;
+
+// A paid order is always paid in full. Otherwise show the deposit.
+const paid = (r: Receipt) => Number(r.isPaid ? r.totalPrice : r.paidAmount);
+
+// The receipt template. Change the shop's text here.
+function receiptText(r: Receipt) {
+  return [
+    "Wijaya Laundry Express",
+    "Jl. Taman Baruna No. 16",
+    "Jimbaran",
+    "No WA: +6285168920668",
+    "",
+    row("Nota No", r.transactionsId),
+    row("Nama", r.customer.name),
+    row("Masuk", date(r.transactionDate)),
+    row("Selesai", date(r.dueDate)),
+    "",
+    "Layanan     :",
+    ...r.transactionsItem.map(({ service, quantity, subtotal }) => {
+      const category = service.category ? ` (${service.category.categoryName})` : "";
+      return `- ${service.serviceName}${category}: ${number(quantity)} ${service.unit} = Rp${number(subtotal)}`;
+    }),
+    "",
+    row("Sub total", `Rp. ${number(Number(r.totalPrice) + Number(r.discount))}`),
+    row("Diskon", `Rp. ${number(r.discount)}`),
+    row("Bayar", `Rp. ${number(paid(r))}`),
+    row("Total", `Rp. ${number(r.totalPrice)}`),
+    "",
+    `Status: ${r.isPaid ? "Lunas" : "Belum Bayar"}`,
+    "",
+    ...(r.note ? [r.note, ""] : []),
+    "Terima kasih telah mempercayai toko kami! Semoga sehat selalu",
+    "Wijaya Laundry Express",
+  ].join("\n");
+}
 
 export default function ReceiptPage() {
   const { id } = useParams();
   const [data, setData] = useState<Receipt | null>(null);
   const [error, setError] = useState("");
+  const [message, setMessage] = useState("");
 
   useEffect(() => {
     api(`/api/transactions/${id}`).then(setData).catch((e) => setError(e.message));
   }, [id]);
 
+  async function save(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const f = new FormData(e.currentTarget);
+    try {
+      setData(await api(`/api/transactions/${id}/receipt`, {
+        discount: Number(f.get("discount")),
+        paidAmount: Number(f.get("paidAmount")),
+        note: f.get("note"),
+      }));
+      setMessage("Saved");
+    } catch (err) {
+      setMessage((err as Error).message);
+    }
+  }
+
   if (!data) return <p className="p-4">{error || "Loading..."}</p>;
 
-  const lines = [
-    "Wijaya Laundry Express",
-    `Nota #${data.transactionsId}`,
-    `Nama: ${data.customer.name}`,
-    `Masuk: ${date(data.transactionDate)}`,
-    `Selesai: ${date(data.dueDate)}`,
-    ...data.transactionsItem.map((i) =>
-      `${i.service.serviceName}: ${Number(i.quantity)} ${i.service.unit} x ${rp(i.unitPrice)} = ${rp(i.subtotal)}`),
-    `Total: ${rp(data.totalPrice)}`,
-    data.isPaid ? "LUNAS" : "BELUM LUNAS",
-    "Terima kasih!",
-  ];
-
-  const whatsapp = `https://wa.me/${data.customer.phoneNumber}?text=${encodeURIComponent(lines.join("\n"))}`;
+  const text = receiptText(data);
+  const whatsapp = `https://wa.me/${data.customer.phoneNumber}?text=${encodeURIComponent(text)}`;
 
   return (
     // For 80 mm paper, use print:w-[80mm].
-    <main className="mx-auto w-full max-w-xs p-4 print:mx-0 print:w-[58mm] print:max-w-none print:p-1">
+    <div className="mx-auto w-full max-w-sm p-4 print:mx-0 print:w-[58mm] print:max-w-none print:p-1">
       <style>{`@page { margin: 0; }`}</style>
-      <pre className="whitespace-pre-wrap font-mono text-sm print:text-[11px] print:leading-tight print:text-black">{lines.join("\n")}</pre>
-      <div className="mt-4 flex gap-3 print:hidden">
-        <button onClick={() => window.print()} className="rounded-lg bg-neutral-900 text-white px-4 py-2">Print</button>
-        <a href={whatsapp} target="_blank" rel="noreferrer" className="rounded-lg border px-4 py-2">WhatsApp</a>
-        <Link href="/dashboard/transactions" className="py-2 underline">Back</Link>
+      <pre className="whitespace-pre-wrap break-words font-mono text-sm print:text-[11px] print:leading-tight print:text-black">{text}</pre>
+
+      <div className="mt-6 flex flex-col gap-6 print:hidden">
+        <div className="flex gap-2">
+          <button onClick={() => window.print()} className="h-11 flex-1 rounded-lg bg-neutral-900 text-white">Print</button>
+          <a href={whatsapp} target="_blank" rel="noreferrer"
+            className="flex h-11 flex-1 items-center justify-center rounded-lg bg-green-700 text-white">WhatsApp</a>
+        </div>
+
+        <form key={data.updatedDate} onSubmit={save} className="flex flex-col gap-3 border-t pt-4">
+          <h2 className="font-bold">Edit receipt</h2>
+          <label>Discount (Rp)
+            <input name="discount" type="number" min="0" defaultValue={Number(data.discount)} className={box} />
+          </label>
+          <label>Already paid (Rp)
+            <input name="paidAmount" type="number" min="0" defaultValue={paid(data)} className={box} />
+          </label>
+          <label>Note
+            <input name="note" maxLength={200} placeholder="Example: Kr. Hitam" defaultValue={data.note ?? ""} className={box} />
+          </label>
+          <button className="h-11 rounded-lg border">Save receipt</button>
+        </form>
+
+        <button className="h-11 rounded-lg border" onClick={() => window.location.href = "/dashboard/transactions"}>
+          Back
+        </button>
+        <Snackbar message={message} setMessage={setMessage} />
       </div>
-    </main>
+    </div>
   );
 }

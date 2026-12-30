@@ -7,7 +7,7 @@ import { Service, groupServices } from "@/lib/services";
 import { Snackbar } from "@/app/ui/snackbar";
 
 type Customer = { customerId: number; name: string; phoneNumber: string };
-type Transaction = { transactionsId: number; totalPrice: string; transactionDate: string; dueDate: string; isPaid: boolean; customer: Customer; progress: number };
+type Transaction = { transactionsId: number; totalPrice: string; paidAmount: string; transactionDate: string; dueDate: string; isPaid: boolean; customer: Customer; progress: number };
 
 const box = "border rounded-lg p-2";
 const button = "rounded-lg bg-green-700 text-white p-2";
@@ -20,7 +20,7 @@ function readyLink(t: Transaction) {
   const text = [
     `Halo ${t.customer.name},`,
     `cucian Anda (Nota #${t.transactionsId}) sudah selesai dan bisa diambil.`,
-    t.isPaid ? "Status: LUNAS" : `Total yang perlu dibayar: Rp${Number(t.totalPrice).toLocaleString("id-ID")}`,
+        t.isPaid ? "Status: LUNAS" : `Total yang perlu dibayar: Rp${(Number(t.totalPrice) - Number(t.paidAmount)).toLocaleString("id-ID")}`,
     "Terima kasih - Wijaya Laundry Express",
   ].join("\n");
   return `https://wa.me/${t.customer.phoneNumber}?text=${encodeURIComponent(text)}`;

@@ -21,3 +21,9 @@ export const updateStatusSchema = z.object({
     isPaid: z.boolean().optional(),
     status: z.literal(2).optional(), // 2 = cancelled
 });
+
+export const updateReceiptSchema = z.object({
+    discount: z.number().int().min(0).max(99_999_999),
+    paidAmount: z.number().int().min(0).max(99_999_999),
+    note: z.string().trim().max(200),
+});

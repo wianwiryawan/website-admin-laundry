@@ -2,9 +2,9 @@ import { eq, inArray, desc, and, ne } from "drizzle-orm";
 import { db } from "@/database/drizzle/db";
 import { service, transactions, transactionsItem } from "@/database/drizzle/schema";
 import { AppError } from "@/api/api.global";
-import { addTransactionSchema, updateStatusSchema } from "./validation";
+import { addTransactionSchema, updateStatusSchema, updateReceiptSchema } from "./validation";
 
-const details = { customer: true, transactionsItem: { with: { service: true } } } as const;
+const details = { customer: true, transactionsItem: { with: { service: { with: { category: true } } } } } as const;
 
 export const getTransactions = () =>
     db.query.transactions.findMany({
@@ -82,4 +82,31 @@ export const updateStatus = async (id: number, body: unknown, adminId: number) =
         .returning();
     if (!updated) throw new AppError(404, "Data not found");
     return updated;
+};
+
+export const updateReceipt = async (id: number, body: unknown, adminId: number) => {
+    const data = updateReceiptSchema.parse(body);
+    const order = await getTransaction(id);
+    if (!order) throw new AppError(404, "Data not found");
+
+    const subtotal = order.transactionsItem.reduce((sum, i) => sum + Number(i.subtotal), 0);
+    if (data.discount > subtotal) throw new AppError(400, "Discount is higher than the sub total");
+
+    const total = subtotal - data.discount;
+    const isPaid = data.paidAmount >= total;
+
+    await db.update(transactions)
+        .set({
+            discount: String(data.discount),
+            totalPrice: String(total),
+            note: data.note || null,
+            isPaid,
+            paidDate: isPaid ? order.paidDate ?? new Date() : null,
+            ...(isPaid ? {} : { paidAmount: String(data.paidAmount) }),
+            updatedBy: adminId,
+            updatedDate: new Date(),
+        })
+        .where(eq(transactions.transactionsId, id));
+
+    return getTransaction(id);
 };

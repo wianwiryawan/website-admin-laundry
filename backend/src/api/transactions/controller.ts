@@ -24,3 +24,8 @@ export const status = async (req: Request, res: Response) => {
     try { res.json(await service.updateStatus(Number(req.params.id), req.body, res.locals.userId)); }
     catch (error) { handleError(res, error); }
 };
+
+export const receipt = async (req: Request, res: Response) => {
+    try { res.json(await service.updateReceipt(Number(req.params.id), req.body, res.locals.userId)); }
+    catch (error) { handleError(res, error); }
+};
