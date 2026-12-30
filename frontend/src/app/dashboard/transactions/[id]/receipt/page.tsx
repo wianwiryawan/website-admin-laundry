@@ -7,7 +7,7 @@ import { api } from "@/lib/api";
 import { Snackbar } from "@/app/ui/snackbar";
 
 type Item = {
-  transactionsItemId: number; quantity: string; subtotal: string;
+  transactionsItemId: number; quantity: string; unitPrice: string; subtotal: string;
   service: { serviceName: string; unit: string; category: { categoryName: string } | null };
 };
 type Receipt = {
@@ -57,6 +57,59 @@ function receiptText(r: Receipt) {
   ].join("\n");
 }
 
+const dashedLine = "border-t border-dashed border-black my-1.5";
+// One row: label on the left, value on the right.
+function Line({ label, value }: { label: string; value: string | number }) {
+  return (
+    <div className="flex justify-between gap-2">
+      <span className="shrink-0">{label}</span>
+      <span className="text-right">{value}</span>
+    </div>
+  );
+}
+
+// The printed receipt. The printer can only print 48 mm of the 58 mm paper.
+function PrintReceipt({ r }: { r: Receipt }) {
+  return (
+    <div className="mx-auto w-[48mm] break-words bg-white p-1 font-[Arial,sans-serif] text-[12px] font-semibold leading-snug text-black">
+      <div className="text-center">
+        <p className="text-[13px] font-bold">WIJAYA LAUNDRY EXPRESS</p>
+        <p>Jl. Taman Baruna No. 16</p>
+        <p>Jimbaran</p>
+        <p>No WA: 0851 6892 0668</p>
+      </div>
+
+      <hr className={dashedLine} />
+      <Line label="No Nota" value={r.transactionsId} />
+      <hr className={dashedLine} />
+      <p className="text-center text-[22px] font-bold leading-tight">{r.customer.name}</p>
+      <hr className={dashedLine} />
+
+      <Line label="Masuk" value={date(r.transactionDate)} />
+      <Line label="Selesai" value={date(r.dueDate)} />
+      <hr className={dashedLine} />
+
+      {r.transactionsItem.map(({ transactionsItemId, service, quantity, unitPrice, subtotal }) => (
+        <div key={transactionsItemId} className="mb-1">
+          <p>{service.serviceName}{service.category && ` (${service.category.categoryName})`}</p>
+          <Line label={`${number(quantity)} ${service.unit} x ${number(unitPrice)}`} value={number(subtotal)} />
+        </div>
+      ))}
+      <hr className={dashedLine} />
+
+      <Line label="Status" value={r.isPaid ? "Lunas" : "Belum Bayar"} />
+      <Line label="Sub total" value={number(Number(r.totalPrice) + Number(r.discount))} />
+      <Line label="Diskon" value={number(r.discount)} />
+      <div className="text-[15px] font-bold"><Line label="Total" value={`Rp ${number(r.totalPrice)}`} /></div>
+      <Line label="Bayar" value={number(paid(r))} />
+      <hr className={dashedLine} />
+
+      {r.note && <><p>{r.note}</p><hr className={dashedLine} /></>}
+      <p className="text-center">Terima kasih telah mempercayai toko kami! Semoga sehat selalu</p>
+    </div>
+  );
+}
+
 export default function ReceiptPage() {
   const { id } = useParams();
   const [data, setData] = useState<Receipt | null>(null);
@@ -89,9 +142,9 @@ export default function ReceiptPage() {
 
   return (
     // For 80 mm paper, use print:w-[80mm].
-    <div className="mx-auto w-full max-w-sm p-4 print:mx-0 print:w-[58mm] print:max-w-none print:p-1">
+    <div className="mx-auto w-full max-w-sm p-4 print:mx-0 print:w-[48mm] print:max-w-none print:p-0">
       <style>{`@page { margin: 0; }`}</style>
-      <pre className="whitespace-pre-wrap break-words font-mono text-sm print:text-[11px] print:leading-tight print:text-black">{text}</pre>
+      <PrintReceipt r={data} />
 
       <div className="mt-6 flex flex-col gap-6 print:hidden">
         <div className="flex gap-2">
