@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { api } from "@/lib/api";
 import { Service, durationText, groupServices } from "@/lib/services";
 import { Snackbar } from "@/app/ui/snackbar";
+import { SearchSelect } from "@/app/ui/search-select";
 
 type Customer = { customerId: number; name: string; phoneNumber: string };
 type Transaction = { transactionsId: number; totalPrice: string; paidAmount: string; transactionDate: string; dueDate: string; isPaid: boolean; customer: Customer; progress: number };
@@ -34,6 +35,7 @@ export default function TransactionsPage() {
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState("all");
   const [rows, setRows] = useState([0]);
+  const [formKey, setFormKey] = useState(0);
 
   async function load() {
     try {
@@ -56,7 +58,10 @@ export default function TransactionsPage() {
     try {
       await api(path, toBody(new FormData(form)));
       form.reset();
-      if (path === "/api/transactions/add") setRows([0]);
+      if (path === "/api/transactions/add") {
+        setRows([0]);
+        setFormKey((k) => k + 1); // a new key gives an empty form
+      }
       setMessage("Saved");
       load();
     } catch (err) {
@@ -81,6 +86,19 @@ export default function TransactionsPage() {
     if (filter === "active") return matches && t.progress < 3;
     return matches;
   });
+  
+  const customerOptions = customers.map((c) => ({
+    value: c.customerId,
+    label: `${c.name} (${c.phoneNumber})`,
+    search: `${c.name} ${c.phoneNumber} ${c.phoneNumber.replace(/^\+?62/, "0")}`, // finds 62851... and 0851...
+  }));
+
+    const serviceOptions = groupServices(services).flatMap(([category, group]) => group.sort((a, b) => a.duration - b.duration).map((s) => ({
+    value: s.serviceId,
+    label: `${s.serviceName} (${category}): Rp${Number(s.price).toLocaleString("id-ID")}/${s.unit}, ${durationText(s.duration)}`,
+    search: `${s.serviceName} ${category}`,
+    group: category,
+  })));
 
   return (
     <div className="mx-auto w-full max-w-xl p-4 flex flex-col gap-6">
@@ -97,7 +115,7 @@ export default function TransactionsPage() {
       </form>
 
       <h1 className="text-xl font-bold">New transaction</h1>
-      <form className="flex flex-col gap-2" onSubmit={(e) => save(e, "/api/transactions/add", (f) => ({
+      <form key={formKey} className="flex flex-col gap-2" onSubmit={(e) => save(e, "/api/transactions/add", (f) => ({
         customerId: Number(f.get("customerId")),
         transactionDate: toIso(f.get("transactionDate")),
         isPaid: f.get("isPaid") === "on",
@@ -106,19 +124,10 @@ export default function TransactionsPage() {
           quantity: Number(f.getAll("quantity")[i]),
         })),
       }))}>
-        <select name="customerId" required className={box}>
-          <option value="">Choose customer</option>
-          {customers.map((c) => <option key={c.customerId} value={c.customerId}>{c.name} ({c.phoneNumber})</option>)}
-        </select>
+        <SearchSelect name="customerId" options={customerOptions} placeholder="Search customer name or number" />
         {rows.map((row) => (
           <div key={row} className="flex gap-2">
-            <select name="serviceId" required className={`${box} flex-1`}>
-              {groupServices(services).map(([name, group]) => (
-                <optgroup key={name} label={name}>
-                  {group.map((s) => <option key={s.serviceId} value={s.serviceId}>{s.serviceName}: Rp{Number(s.price).toLocaleString("id-ID")}/{s.unit}, {durationText(s.duration)}</option>)}
-                </optgroup>
-              ))}
-            </select>
+            <SearchSelect name="serviceId" options={serviceOptions} placeholder="Search service or category" />
             <input name="quantity" type="number" step="0.01" min="0.01" placeholder="Qty" required className={`${box} w-24`} />
             {rows.length > 1 && (
               <button type="button" className="text-red-600" onClick={() => setRows(rows.filter((r) => r !== row))}>✕</button>
