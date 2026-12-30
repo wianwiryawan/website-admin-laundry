@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { api } from "@/lib/api";
-import { Service, groupServices } from "@/lib/services";
+import { Service, durationText, groupServices } from "@/lib/services";
 import { Snackbar } from "@/app/ui/snackbar";
 
 type Customer = { customerId: number; name: string; phoneNumber: string };
@@ -86,6 +86,16 @@ export default function TransactionsPage() {
     <div className="mx-auto w-full max-w-xl p-4 flex flex-col gap-6">
       <Snackbar message={message} setMessage={setMessage} />
 
+      <h1 className="text-xl font-bold">New Customers</h1>
+      <form className="flex flex-col gap-2" onSubmit={(e) => save(e, "/api/customers/add", (f) => ({
+        name: f.get("name"),
+        phoneNumber: f.get("phone"),
+      }))}>
+        <input name="name" placeholder="Name" required className={box} />
+        <input name="phone" placeholder="WhatsApp number" required className={box} />
+        <button className={button}>Add customer</button>
+      </form>
+
       <h1 className="text-xl font-bold">New transaction</h1>
       <form className="flex flex-col gap-2" onSubmit={(e) => save(e, "/api/transactions/add", (f) => ({
         customerId: Number(f.get("customerId")),
@@ -105,7 +115,7 @@ export default function TransactionsPage() {
             <select name="serviceId" required className={`${box} flex-1`}>
               {groupServices(services).map(([name, group]) => (
                 <optgroup key={name} label={name}>
-                  {group.map((s) => <option key={s.serviceId} value={s.serviceId}>{s.serviceName}: Rp{Number(s.price).toLocaleString("id-ID")}/{s.unit}</option>)}
+                  {group.map((s) => <option key={s.serviceId} value={s.serviceId}>{s.serviceName}: Rp{Number(s.price).toLocaleString("id-ID")}/{s.unit}, {durationText(s.duration)}</option>)}
                 </optgroup>
               ))}
             </select>

@@ -51,16 +51,6 @@ export default function CustomersPage() {
 
   return (
     <div className="mx-auto w-full max-w-xl p-4 flex flex-col gap-3">
-      <h1 className="text-xl font-bold">New Customers</h1>
-      <form className="flex flex-col gap-2" onSubmit={(e) => save(e, "/api/customers/add", (f) => ({
-        name: f.get("name"),
-        phoneNumber: f.get("phone"),
-      }))}>
-        <input name="name" placeholder="Name" required className={box} />
-        <input name="phone" placeholder="WhatsApp number" required className={box} />
-        <button className={button}>Add customer</button>
-      </form>
-
       <h1 className="text-xl font-bold">Customers</h1>
 
       <Snackbar message={message} setMessage={setMessage} />
