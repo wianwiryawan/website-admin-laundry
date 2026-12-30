@@ -1,6 +1,6 @@
 $project = "D:\Wijaya Laundry App\website-admin-laundry"
 $folder  = "$HOME\laundry-backups"
-$second  = "G:\My Drive\laundry-backups"   # second copy, change to your folder
+$second  = "D:\Wijaya Laundry App\backup"   # second copy, change to your folder
 $file    = "$folder\laundry_$(Get-Date -Format yyyy-MM-dd_HHmm).dump"
 
 New-Item -ItemType Directory -Force $folder | Out-Null
