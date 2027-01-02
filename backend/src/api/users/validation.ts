@@ -40,7 +40,7 @@ export const adminCreateUserSchema = z.object ({
     waAvailable: z.boolean().optional(),
     email: userValidationLib.emailValidation,
     password: userValidationLib.passwordValidation,
-    role: userValidationLib.roleValidation,
+    role: z.number().int().min(0).max(1), // 0 = admin, 1 = staff
     status: userValidationLib.statusValidation,
 });
 

@@ -14,6 +14,8 @@ import {
   SidebarRail,
 } from "@/app/ui/sidebar"
 
+import { api } from "@/lib/api"
+
 const data = {
   teams: [{ name: "Wijaya Laundry", logo: GalleryVerticalEnd, plan: "Express" }],
   navMain: [
@@ -34,13 +36,24 @@ const data = {
 }
 
 export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
+  const [isAdmin, setIsAdmin] = React.useState(false)
+
+  React.useEffect(() => {
+    api("/api/users/me").then((me) => setIsAdmin(me.role === 0)).catch(() => setIsAdmin(false))
+  }, [])
+
+  const navMain = data.navMain.map((group) => ({
+    ...group,
+    items: isAdmin ? [...group.items, { title: "Accounts", url: "/dashboard/accounts" }] : group.items,
+  }))
+  
   return (
     <Sidebar collapsible="icon" {...props}>
       <SidebarHeader>
         <TeamSwitcher teams={data.teams} />
       </SidebarHeader>
       <SidebarContent>
-        <NavMain items={data.navMain} />
+        <NavMain items={navMain} />
       </SidebarContent>
       <SidebarFooter>
         <NavUser />

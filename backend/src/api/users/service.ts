@@ -104,7 +104,7 @@ export const adminAddUser = async (userData: unknown, adminId: number) => {
     
     if (!parsed.success){
         console.log(parsed.error.message);
-        throw new AppError(400, "Invalid request param");
+        throw new AppError(400, parsed.error.issues[0].message);
     }
 
     const result = parsed.data;
@@ -124,23 +124,18 @@ export const adminAddUser = async (userData: unknown, adminId: number) => {
         createdBy: adminId,
     };
 
-    try {
-        // Use validated data
-        const inserted = await db
-            .insert(user)
-            .values(data)
-            .returning(safeColumns);
+    // Returns nothing when the email or username is already taken
+    const [created] = await db
+        .insert(user)
+        .values(data)
+        .onConflictDoNothing()
+        .returning(safeColumns);
+    if (!created) throw new AppError(400, "This email is already used");
 
-        return {
-            inserted,
-            message: "User created successfully"
-        };   
-    } catch (error) {
-        if (error instanceof Error) {
-            throw new AppError(500, error.message);
-        }
-        throw new AppError(500, "Failed to insert user");
-    }
+    return {
+        data: created,
+        message: "User created successfully"
+    };
 }
 
 export const passwordUpdateById = async (userData: unknown) => {
@@ -195,6 +190,8 @@ export const softDeleteUserById = async (userId: number, adminId: number) => {
         console.log("Forbidden to delete system user");
         throw new AppError(400, "Forbidden");
     }
+
+    if (userId === adminId) throw new AppError(400, "You can't remove your own account");
 
     const data = {
         status: 2 as 0 | 1 | 2,
