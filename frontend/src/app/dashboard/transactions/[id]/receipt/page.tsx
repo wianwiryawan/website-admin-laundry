@@ -68,10 +68,10 @@ function Line({ label, value }: { label: string; value: string | number }) {
   );
 }
 
-// The printed receipt. The printer can only print 48 mm of the 58 mm paper.
+// The printed receipt. The printer enlarges it by about 10%, so 42 mm here fits its 48 mm print area.
 function PrintReceipt({ r }: { r: Receipt }) {
   return (
-    <div className="mx-auto w-[48mm] break-words bg-white p-1 font-[Arial,sans-serif] text-[12px] font-semibold leading-snug text-black">
+      <div className="mx-auto w-[42mm] break-words bg-white py-1 font-[Arial,sans-serif] text-[12px] font-semibold leading-snug text-black">
       <div className="text-center">
         <p className="text-[13px] font-bold">WIJAYA LAUNDRY EXPRESS</p>
         <p>Jl. Taman Baruna No. 16</p>
@@ -142,7 +142,7 @@ export default function ReceiptPage() {
 
   return (
     // For 80 mm paper, use print:w-[80mm].
-    <div className="mx-auto w-full max-w-sm p-4 print:mx-0 print:w-[48mm] print:max-w-none print:p-0">
+    <div className="mx-auto w-full max-w-sm p-4 print:mx-0 print:w-[42mm] print:max-w-none print:p-0">
       <style>{`@page { margin: 0; }`}</style>
       <PrintReceipt r={data} />
 
